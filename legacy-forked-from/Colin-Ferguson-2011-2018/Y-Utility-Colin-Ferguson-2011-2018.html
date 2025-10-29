@@ -1,0 +1,2730 @@
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<HTML> 
+  <HEAD> <META HTTP-EQUIV="content-type" CONTENT="text/html; charset=utf-8">
+	 <META NAME="description" CONTENT="Modified version of McGee's Y-Utility">
+	 <META NAME="keywords" CONTENT="McGee, Y-Utility"> 
+	 <TITLE>Modified version of McGee's Y-Utility</TITLE> <STYLE TYPE="text/css">h1 {font-size: 24px; }
+	 h2 {font-size: 18px } </STYLE> 
+  </HEAD> 
+  <BODY> 
+	 <H1 ALIGN="center">MODIFIED Y-Utility: Y-DNA Comparison Utility, FTDNA 111
+		Mode BETA</H1> 
+	 <H2 ALIGN="center">Link to McGee's
+		<A HREF="http://www.mymcgee.com/tools/yutility111.html">Y-Utility: Y-DNA
+		Comparison Utility, FTDNA 111</A></H2><SCRIPT SRC="myWindowOpenClose.js" TYPE="text/javascript"></SCRIPT> <SCRIPT>  
+
+// This utility was written by Dean McGee, dean.mcgee@mymcgee.com
+//   You are welcome to use and/or modify it for any purpose as you see fit.
+//   I appreciate any comments, suggestions, or improvements you might have
+// Modification History:
+// 20040911 hdm Initial version
+// 20040912 hdm limit window size; fix initial column limit check;
+// 20040922 hdm support Sorenson database haplotype display and search links
+// 20040924 hdm support Ybase database haplotype display
+// 20040925 hdm support Yhrd, line numbers, SMGF data import
+// 20041001 hdm fix incorrect notification #values exceed #checked
+// 20041003 hdm speed up GD & MRCA calculations; fix DYS389i&2=0 case
+// 20041009 hdm display status and legends
+// 20041010 hdm support units for TMRCA 
+// 20041107 hdm support textbox display of HTML source for easy cut-and-paste
+// 20041115 hdm support variable mutation rate per FTDNA conference report
+// 20041125 hdm support user-settable probability
+// 20050108 hdm use variables for colors, fix redisplay issue on local machine
+// 20050218 hdm support the expanded beta SMGF database
+// 20050306 hdm support McDonald mutation rates
+// 20050315 hdm merge beta SMGF changes and fix old SMGF link
+// 20050318 hdm support new SMGF database and links
+// 20050409 hdm remove Sorenson Import
+// 20050701 hdm update min/max values
+// 20050723 hdm support Fluxus phylogenetic network .ych data
+// 20050808 hdm support marker names in table elements
+// 20050912 hdm support PHYLIP compatible output TMRCA table
+// 20050924 hdm enable FTDNATiP Mutation Rates.
+// 20051028 hdm support DNAH / FTDNA manual entry import, disable FTDNATiP
+// 20051029 hdm support SMGF manual entry import
+// 20051112 hdm support National Geographic Genographic manual entry import
+// 20060211 hdm support modal haplotype import from John McEwan's data
+// 20060211 hdm support SMGF database changes and link format
+// 20060216 hdm support allele enable/disable for FTDNA comparisons
+// 20060218 hdm support allele enable/disable for SMGF comparisons
+// 20060312 hdm support tab based modal haplotypes
+// 20060324 hdm support Doug McDonald's latest Mutation Rates
+// 20060325 hdm support ToolTip names for genetic distance and TMRCA
+// 20060326 hdm post warning for missing values if Fluxus is enabled, 
+// 20060403 hdm change default generation length to 30
+// 20060408 hdm support new SMGF search format
+// 20060710 hdm set 25 marker genetic distance of 3 = possibly related
+// 20060826 hdm support 100 marker ysearch format
+// 20060906 hdm fix display of max range exceeded (used to display min value)
+// 20060919 hdm support optional diagonal count
+// 20061229 hdm shorten minimum required data length
+// 20070704 hdm update min/max for a number of markers
+// 20071201 hdm update min/max for a number of markers
+// 20071219 hdm update for SMGF conventions
+// 20080315 hdm support 12 marker genetic distance of 2 = possibly related
+// 20080407 hdm support color picker
+// 20100627 hdm support 67 marker FTDNA link, support 67 marker related colors
+// 20110427 hdm support 111 marker FTDNA with multi-copy format
+// 20110501 hdm add setup display and execution and csv format output
+// 20110517 hdm fix dys464 mutation rate
+// 20110704 hdm add nowrap css directive to multi-copy cells
+//20150825 crf stripped to bare bones
+//20150825 crf included Marko Heinla's 2012 mutation rates
+//20150825 crf added weighted option to Fluxus ouput
+//20150825 crf changed TMRCA to compute 5-95% range
+//20150825 crf changed change default generation length to 31years
+//20150825 crf extended relatedness color code scheme
+//20170806 crf added kit link feature
+//20170806 crf modified Hybrid GD calculations to match those used by FTDA since about Jul 2016
+//20180131 crf Implementation of Nordtvedt's variance method
+//20180131 crf Added Iain McDonald's mutation rates
+//20810131 crf Fixed bug that sometimes affected display of GD table source code
+//20180131 crf Multi-copy markers weighted to zero in FLUXUS
+//20180331 crf made correction to Heinila mutrates, dys522, dys552 & dys389i, dys389ii transposed
+
+var aryYsearchAlleles = new Array; // main array of data in Ysearch order
+var aryNames = new Array;	         // array of display names of alleles
+var aryFluxusNames = new Array;    // array of display names for fluxus network
+var newWin;                        // popup window
+var aryYTable;                     // numeric table of haplotype data
+var aryYMatrix;                    // numeric double table of comparison data
+var iCheckedAlleleCount = 0;       // number of enabled alleles
+var iMaxValueIdx = 0;              // total number of used alleles
+var aryHaploColor = new Array;     // array for background color
+var iInfDist = 0;                  // distance for infinite allele method
+var iHybrid_Dist = 0;							 // distance for hybrid Ysearch method
+var muSum = 0.0;
+var iNumData = 0;	                 // 
+var iRefIdx = 1;                   // haplotype reference index
+var DYS464_MIN = 7;					  // minimum value for DYS464 allele
+var DYS464_MAX = 23;					  // maximum value for DYS464 allele
+var muRate = 0.0;
+var Exists = 1;
+
+var aryHit =       new Array(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
+
+var aryMode =      new Array(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
+var aryBlank =     new Array(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
+var aryEnable =    new Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1);
+var aryDisable = new Array (1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,0,1,1,1,1,0,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1);
+var aryVariance = new Array (1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,0,1,1,0,1,1,1,1,0,1,1,1,1,0,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1);
+var strYsearchNames = new Array("DYS393","DYS390","DYS19","DYS391","DYS385","DYS426","DYS388","DYS439","DYS389i","DYS392","DYS389ii","DYS458","DYS459","DYS455","DYS454","DYS447","DYS437","DYS448","DYS449","DYS464","DYS460","Y-GATA-H4","YCAII","DYS456","DYS607","DYS576","DYS570","CDY","DYS442","DYS438","DYS531","DYS578","DYF395S1","DYS590","DYS537","DYS641","DYS472","DYF406S1","DYS511","DYS425","DYS413","DYS557","DYS594","DYS436","DYS490","DYS534","DYS450","DYS444","DYS481","DYS520","DYS446","DYS617","DYS568","DYS487","DYS572","DYS640","DYS492","DYS565","DYS710","DYS485","DYS632","DYS495","DYS540","DYS714","DYS716","DYS717","DYS505","DYS556","DYS549","DYS589","DYS522","DYS494","DYS533","DYS636","DYS575","DYS638","DYS462","DYS452","DYS445","Y-GATA-A10","DYS463","DYS441","Y-GGAAT-1B07","DYS525","DYS712","DYS593","DYS650","DYS532","DYS715","DYS504","DYS513","DYS561","DYS552","DYS726","DYS635","DYS587","DYS643","DYS497","DYS510","DYS434","DYS461","DYS435");
+
+
+var aryFluxusAlleles = new Array("D393","D390","D19","D391","D385","D426","D388","D439","D389i","D392","D389ii","D458","D459","D455","D454","D447","D437","D448","D449","D464","D460","YGH4","YCAII","D456","D607","D576","D570","CDY","D442","D438","D531","D578","D395S","D590","D537","D641","D472","D406S","D511","D425","D413","D557","D594","D436","D490","D534","D450","D444","D481","D520","D446","D617","D568","D487","D572","D640","D492","D565","D710","D485","D632","D495","D540","D714","D716","D717","D505","D556","D549","D589","D522","D494","D533","D636","D575","D638","D462","D452","D445","YGA10","D463","D441","Y1B07","D525","D712","D593","D650","D532","D715","D504","D513","D561","D552","D726","D635","D587","D643","D497","D510","D434","D461","D435");
+var aryHeinilaFluxusWeights = new Array(4,3,3,3,0,13,6,2,3,6,3,2,0,8,10,2,5,4,1,0,2,3,0,2,3,1,1,0,2,6,6,9,0,10,4,7,28,3,4,9,0,2,7,16,8,2,13,2,2,3,2,6,6,5,4,10,9,5,1,3,16,4,4,2,4,5,3,4,2,5,3,9,2,7,10,6,6,3,4,2,4,3,5,3,1,9,2,2,2,2,3,3,2,9,2,4,4,4,2,8,3,9);
+var aryMcDonaldFluxusWeights = new Array(3,2,3,3,0,9,6,2,3,6,3,2,0,5,4,3,4,4,1,0,3,3,0,2,3,1,2,0,3,5,4,4,0,8,3,4,9,0,3,9,0,2,6,9,7,2,8,3,2,3,3,6,4,5,3,8,8,4,1,4,16,5,3,2,4,5,3,3,2,5,3,8,3,4,5,4,4,4,4,2,5,3,5,3,1,8,2,2,2,2,3,3,2,8,2,5,4,5,3,4,3,4);
+var arySelectedFluxusWeights = new Array(4,3,3,3,0,13,6,2,3,6,3,2,0,8,10,2,5,4,1,0,2,3,0,2,3,1,1,0,2,6,6,9,0,10,4,7,28,3,4,9,0,2,7,16,8,2,13,2,2,3,2,6,6,5,4,10,9,5,1,3,16,4,4,2,4,5,3,4,2,5,3,9,2,7,10,6,6,3,4,2,4,3,5,3,1,9,2,2,2,2,3,3,2,9,2,4,4,4,2,8,3,9);
+ 
+
+// FTDNA Mode
+  var iYsearchMin = new Array(6,14,7,7,4,5,6,7,4,4,9,4,24,12,3,2,4,3,13,12,11,20,7,7,7,7,7,7,7,7,7,11,17,1,1,1,1,1,15,1,6,8,7,12,12,6,8,7,5,7,7,8,14,14,12,8,8,8,12,6,8,17,16,8,9,8,10,8,8,9,9,9,8,10,18,8,8,6,6,1,8,11,12,8,14,10,10,10,10,11,8,1,10,9,8,21,24,18,11,6);
+  var iYsearchMax = new Array(20,30,22,21,16,27,26,18,21,19,19,22,35,23,14,13,16,26,35,27,25,41,22,22,22,22,22,22,22,13,14,25,26,40,40,40,40,44,50,40,25,14,10,18,19,9,13,11,9,14,13,15,25,27,22,13,16,16,20,10,24,31,24,24,16,14,16,13,14,15,14,14,14,16,28,13,24,24,34,27,10,12,18,11,17,13,13,14,14,13,11,3,13,12,14,29,29,22,14,13);
+
+
+// Mutation Rates
+var aryMcDonald_MutRate = 
+new Array(0.001776,0.003558,0.002262963,0.00214183,0.002645,0.000215701,0.000537249,0.003600417,0.002361617,0.000516114,0.0026555,0.007048133,0.001024,0.000868596,0.000918865,0.0019482,0.001313577,0.001448,0.0089895,0.00325775,0.002626357,0.0022795,0.0008185,0.004139643,0.002660217,0.0096684,0.006975733,0.016403,0.002620777,0.000612561,0.001436,0.000990949,0.000376,0.000254032,0.00166647,0.000919199,0.0002167,0.00282426,0.0017663,0.000236,0.0019085,0.0034075,0.000467199,0.000203582,0.0003603,0.005522,0.000264694,0.0027805,0.005328563,0.0020715,0.0028765,0.00055675,0.001144006,0.00081927,0.001894,0.000297,0.000300433,0.001237245,0.018279,0.00106261,6.96637E-05,0.000826361,0.001597967,0.007726,0.001002,0.00064516,0.00218298,0.001634593,0.004000833,0.0007529,0.002278673,0.000260055,0.0027318,0.001357,0.000812523,0.0013825,0.001339923,0.00105415,0.001369627,0.00373403,0.00076,0.002423077,0.00084,0.00178172,0.016378,0.000278238,0.007583,0.004142,0.00387799,0.006949,0.0024505,0.00176344,0.00301,0.000289585,0.003112,0.0008633,0.00133475,0.0007121,0.0026829,0.001059958,0.002533207,0.000909902);
+
+var aryHeinila_MutRate = 
+new Array(0.000954,0.002455,0.001676,0.002761,0.002645,0.000114,0.000575,0.004709,0.002335,0.000602,0.002768,0.007169,0.001024,0.000274,0.000201,0.003155,0.00083,0.001243,0.008337,0.00325775,0.003307,0.002365,0.0008185,0.005386,0.00248,0.011087,0.008929,0.016403,0.003286,0.000494,0.000571,0.000225,0.000376,0.000194,0.001309,0.000374,0.000024,0.001607,0.001294,0.000236,0.0019085,0.0035,0.000427,0.000068,0.00028,0.008193,0.000105,0.003558,0.004375,0.001823,0.003435,0.0006,0.000468,0.00079,0.001369,0.000196,0.000232,0.000718,0.018279,0.001577,0.000069,0.001154,0.001307,0.007726,0.001002,0.000748,0.001659,0.001196,0.004988,0.000881,0.001985,0.000219,0.003712,0.000405,0.000182,0.00052,0.000557,0.001687,0.000918,0.004102,0.001175,0.001667,0.00084,0.001538,0.016378,0.000232,0.007583,0.004117,0.004444,0.004614,0.002626,0.001649,0.003182,0.000245,0.003392,0.001223,0.001348,0.000974,0.003172,0.000282,0.00203,0.000225);
+
+var aryFTDNA_MutRate = 
+new Array(0.00399,0.00399,0.00399,0.00399,0.00399,0.00399,0.00399,0.00399,0.00399,0.00399,0.00399,0.00481,0.00481,0.00481,0.00481,0.00481,0.00481,0.00481,0.00481,0.00481,0.00748,0.00748,0.00748,0.00748,0.00748,0.00748,0.00748,0.00748,0.00748,0.00748,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
+
+document.title = "MODIFIED Y-Utility: Y-DNA Comparison Utility, FTDNA Mode 111 Marker BETA";
+
+var arySelected_MutRate = new Array(0.001776,0.003558,0.002262963,0.00214183,0.002645,0.000215701,0.000537249,0.003600417,0.002361617,0.000516114,0.0026555,0.007048133,0.001024,0.000868596,0.000918865,0.0019482,0.001313577,0.001448,0.0089895,0.00325775,0.002626357,0.0022795,0.0008185,0.004139643,0.002660217,0.0096684,0.006975733,0.016403,0.002620777,0.000612561,0.001436,0.000990949,0.000376,0.000254032,0.00166647,0.000919199,0.0002167,0.00282426,0.0017663,0.000236,0.0019085,0.0034075,0.000467199,0.000203582,0.0003603,0.005522,0.000264694,0.0027805,0.005328563,0.0020715,0.0028765,0.00055675,0.001144006,0.00081927,0.001894,0.000297,0.000300433,0.001237245,0.018279,0.00106261,6.96637E-05,0.000826361,0.001597967,0.007726,0.001002,0.00064516,0.00218298,0.001634593,0.004000833,0.0007529,0.002278673,0.000260055,0.0027318,0.001357,0.000812523,0.0013825,0.001339923,0.00105415,0.001369627,0.00373403,0.00076,0.002423077,0.00084,0.00178172,0.016378,0.000278238,0.007583,0.004142,0.00387799,0.006949,0.0024505,0.00176344,0.00301,0.000289585,0.003112,0.0008633,0.00133475,0.0007121,0.0026829,0.001059958,0.002533207,0.000909902);
+var aryMutRateType = new Array(arySelected_MutRate.length);
+
+var aryCheckedMap = new Array; // 1..chkcount contains index of aryYsearchAlleles
+var aryInvCheckedMap = new Array; // 1..MAXALLELES contains index of haplotype
+
+var txtSample = "Locus\nComparisons: \nDYS385 11-13     \nDYS388 12     \nDYS389I 13     \nDYS389II 29     \nDYS390 25     \nDYS391 11     \nDYS392 14     \nDYS393 13     \nDYS394/19 15     \nDYS426 12     \nDYS437 15     \nDYS438 12     \nDYS439 12     \nDYS447 25     \nDYS448 21     \nDYS449 32       \nDYS454 11     \nDYS455 11     \nDYS458 16      \nDYS459 9-10     \nDYS460 11     \nDYS461 11     \nDYS462 11     \nGGAAT1B07 10     \nYCAII 19-19      \nY-GATA-A10 13     \nY-GATA-C4 23     \nY-GATA-H4 12     \n";
+var bNeedMatrix = true;
+var bShowToolTipNames = true;
+
+var clrVeryLightGreen = "#ECFFEC";
+var clrLightGreen = "#CCFFCC";
+var clrLightYellow = "#FFFF99";
+var clrPink = "#FFCCCC";
+var clrLightBlue = "#CCCCFF";
+var clrLightGray = "#D3D3D3";
+
+var clrVeryPaleYellow = "#FFFFF8";
+var clrPaleYellow = "#FFFFEE";
+var clrLightPaleYellow = "#FFFFDD";
+var clrChocolate = "#CC9900";
+var clrWhite = "#FFFFFF";
+var clrPaleBlue = "#6060FF";
+var clrPaleGreen = "#008000";
+
+var clrDistance1 = clrLightGreen;
+var clrDistance2 = clrLightYellow;
+var clrDistance3 = clrPink;
+
+var strColorTightly = clrLightGreen;
+var strColorRelated = clrLightYellow;
+var strColorProbRelated =  clrPink;
+var strColorPosRelated =  clrLightBlue;
+var strColorNotEnough = clrLightGray;
+
+var strColorDist_0_9 = clrLightGreen;
+var strColorDist_10_19 = clrLightYellow;
+var strColorDist_20_29 = clrPink;
+var strColorDist_30_39 = clrLightBlue;
+var strColorDist_40_Plus = clrWhite;
+
+var strBodyBackGroundColor = clrVeryPaleYellow;
+var strBorderColor = clrChocolate;
+var strTableBackgroundColor = clrPaleYellow;
+var strTableTitleColor = clrLightPaleYellow;
+var strDiagonalBgColor = clrWhite;
+var strDiagonalFontColor = clrPaleGreen;
+var strDisabledBgColor = clrWhite;
+var strDisabledFontColor = clrPink;
+var strRefdataBgColor = clrWhite;
+var strRefdataFontColor = clrPaleBlue;
+var strNoMutationRate = clrVeryLightGreen;
+
+var strGD1 = clrLightGreen;
+var strGD2 = clrLightYellow;
+var strGD3 = clrPink;
+
+var bShowSource = 0;
+var bShowCSV = 0;
+var bShowMuRate = 0;
+var bShowSetup = 0;
+var bHaveFluxusZero = 0;
+
+var strFluxus;
+var strAlleleName;
+var strWeights;
+var strFluxusID;
+
+var iLowerProbability = 5;
+var iHigherProbability = 95.
+var iLowerGeneration;
+var iMostLikelyEstimate;
+var iHigherGeneration;
+var iGeneration;
+
+var iStart = 0;
+
+function ShowHaploLegend(doc) {
+  doc.writeln("<TABLE border=1>");
+  doc.writeln("<TR><TD STYLE='padding-right: 10px' >Distance from reference:</TD>");
+  doc.writeln("<TD  STYLE='padding-right: 10px; padding-left: 10px' >Zero</TD>");
+  doc.writeln("<TD  STYLE='padding-right: 10px; padding-left: 10px' BGCOLOR=" + strGD1 + ">One</TD>");
+  doc.writeln("<TD  STYLE='padding-right: 10px; padding-left: 10px' BGCOLOR=" + strGD2 + ">Two</TD>");
+  doc.writeln("<TD  STYLE='padding-right: 10px; padding-left: 10px' BGCOLOR=" + strGD3 + ">Three+</TD></TR>");
+  doc.writeln("</TABLE>");
+} // ShowHaploLegend
+
+function ShowGDLegend(doc) {
+  doc.writeln("<TABLE border=1 width=100%>");
+  doc.writeln("<TR><TD width=25% align=center BGCOLOR=" + strColorTightly + 
+	  ">Tightly Related</TD>");
+  doc.writeln("<TD width=25% align=center BGCOLOR=" + strColorRelated + 
+	  ">Related</TD>");
+  doc.writeln("<TD width=25% align=center BGCOLOR=" + strColorProbRelated + 
+	  ">Probably Related</TD>");
+  doc.writeln("<TD align=center BGCOLOR=" + strColorPosRelated + 
+	  ">Possibly Related</TD></TR>");
+
+  doc.writeln("<TR><TD colspan=4><A " + 
+    "HREF=\"https://www.familytreedna.com/learn/y-dna-testing/y-str/expected-relationship-match/\" target=_blank>" + 
+              "FTDNA's Expected Relationships with Y-DNA STR Matches</A></TD>");
+  doc.writeln("</TABLE>");
+} // ShowGDLegend
+
+function ShowGMRCALegend(doc) {
+//  if (document.frm1.radMrcaUnits[0].checked) {
+
+  doc.writeln("<TABLE border=1 width=100%>");
+  doc.writeln("<TR><TD width = 20% align=center BGCOLOR=" + strColorTightly + 
+	  "> Tightly Related </TD>");
+  doc.writeln("<TD  width = 20% align=center BGCOLOR=" + strColorRelated + 
+	  "> Related </TD>");
+  doc.writeln("<TD  width = 20% align=center BGCOLOR=" + strColorProbRelated + 
+	  "> Probably Related</TD>");
+  doc.writeln("<TD  width = 20% align=center BGCOLOR=" + strColorPosRelated + 
+	  "> Possibly Related</TD>");
+  doc.writeln("<TD align=center BGCOLOR=" + strColorNotEnough + 
+	  "> Not Enough Data</TD></TR>");
+
+  doc.writeln("</TABLE>");
+} // ShowGMRCALegend
+
+function MakeStyle(doc) {
+  doc.write("\n<STYLE>");
+  doc.write("\nBODY {  font-family:'arial';background-color:" + strBodyBackGroundColor + ";}");
+
+  doc.write("\nTR{border-color:" + strBorderColor + ";}");
+  doc.write("\nTD{border-color:" + strBorderColor + ";padding:1px;}");
+  doc.write("\nTABLE { font-family:'arial';");
+  doc.write("font-size: 14px; background-color:" + strTableBackgroundColor + ";");
+  doc.write("border-color: " + strBorderColor + ";border-collapse:collapse;}");
+  doc.write("\n.clsVert{line-height:12px;}");
+  doc.write("\n.clsTblTitle{font-size:18px; background-color:" + 
+            strTableTitleColor + "}");
+  doc.write("\n.clsRowHeader{background-color:" + strTableTitleColor + "}");
+  doc.write("\n.clsDiag {background-color: " + strDiagonalBgColor + ";color:" + 
+            strDiagonalFontColor + ";}");
+  doc.write("\n.clsDisabled {background-color: " + strDisabledBgColor + ";color:" + 
+            strDisabledFontColor + ";}");
+  doc.write("\n.clsNoMutRate {background-color: " + strNoMutationRate + ";}");
+  doc.write("\n.clsRef  {background-color: " + strRefdataBgColor + ";color:" + 
+            strRefdataFontColor + ";white-space:nowrap}");
+  doc.write("\n.clsCellData {white-space:nowrap;}");
+  doc.write("\n</STYLE>\n");
+} // MakeStyle
+
+MakeStyle(document);
+
+function GetColorAll(val)
+{
+var strColor = "";
+  if (val == 1) strColor = strGD1;
+  	else if (val == 2) strColor = strGD2;
+		else if (val >= 3) strColor = strGD3;
+  return strColor;
+} // GetColorAll
+
+// Modified for 111 color scheme, conservative 12, 25
+function GetColor4(val, iNumData)
+{
+
+var strColor = "";
+var CaseNumber = 12;
+if (iNumData <=12) jCaseNumber = 12
+else if (iNumData <=31) CaseNumber = 25
+else if (iNumData <=43) CaseNumber = 37
+else if (iNumData <=89) CaseNumber = 67
+else if (iNumData <=111) CaseNumber = 111
+
+switch(CaseNumber) {
+
+case CaseNumber=12 :
+
+if (val == 0) {strColor = strColorRelated;}
+else if (val == 1) {strColor = strColorProbRelated;}
+else if (val == 2) {strColor = strColorPosRelated;}
+else {strColor = clrWhite;}
+break;
+
+case CaseNumber=25 :
+
+if (val <= 1) {strColor = strColorRelated;}
+else if (val == 2) {strColor = strColorProbRelated;}
+else if (val == 3) {strColor = strColorPosRelated;}
+else {strColor = clrWhite;}
+break;
+
+case CaseNumber=37 :
+
+if (val <= 1) {strColor = strColorTightly;}
+else if ((val == 2) || (val == 3)) {strColor = strColorRelated;}
+else if (val == 4) {strColor = strColorProbRelated;}
+else if (val == 5) {strColor = strColorPosRelated;}
+else {strColor = clrWhite;}
+break;
+
+case CaseNumber=67 :
+
+if (val <= 2) {strColor = strColorTightly;}
+else if ((val == 3) || (val == 4)) {strColor = strColorRelated;}
+else if ((val == 5) || (val == 6)) {strColor = strColorProbRelated;}
+else if (val == 7) {strColor = strColorPosRelated;}
+else {strColor = clrWhite;}
+break;
+
+case CaseNumber=111:
+
+if (val <= 2) {strColor = strColorTightly;}
+else if ((val >= 3) && (val <= 5)) {strColor = strColorRelated;}
+else if ((val >= 6) && (val <= 7)) {strColor = strColorProbRelated;}
+else if ((val >= 8) && (val <= 10)) {strColor = strColorPosRelated;}
+else {strColor = clrWhite;}
+break;
+
+defaut: strColor = clrWhite;
+break;
+
+}
+return strColor;
+} // GetColor4
+
+function GetColorGD(val5, val95, iNumData)
+  {
+ var strColor = clrWhite;
+ var ColorVal = 0;
+ ColorVal = val5;
+// alert(val5);
+  if ( iNumData < 37 ) strColor = strColorNotEnough;
+    else if (ColorVal <= 4) strColor = strColorTightly;
+ 	  else if (ColorVal <= 9) strColor = strColorRelated;
+ 		 else if (ColorVal <= 13) strColor = strColorProbRelated;
+    else if (ColorVal <= 17) strColor = strColorPosRelated;
+  return strColor;
+} // GetColorGD
+
+
+
+
+function FindHaploDist(haplo1, haplo2, haploColor) {
+var val;
+var Hybrid_val;
+var iColorVal;
+var strTmp = "";
+  muSum = 0.0;
+  iInfDist = 0;
+  iHybrid_Dist = 0;
+  iNumData = 0;
+  
+a = [];
+b = [];
+  stra = "";
+  strb = "";
+
+muSum = 0;
+Mutt = 0;
+idx = 0;
+
+   for (var i in haplo1) {
+    val = 0;
+    iColorVal = 0;
+    Hybrid_val = 0;
+
+    if ((aryEnable[i]) && (haplo1[i].trim() !== "") && (haplo2[i].trim() !== "")) { // skip if not enabled or one is blank
+	 		stra = "1"; strb = "1"; // for DYS19
+         if ( (String(haplo1[i]).search(/-/) != -1) || (String(haplo2[i]).search(/-/) != -1) ) { // Multi Marker define a,b
+	        stra = String(haplo1[i]).replace(/ /g,"");
+           strb = String(haplo2[i]).replace(/ /g,"");
+           a = stra.split("-");
+           b = strb.split("-");
+  			  aSum = 0; bSum = 0; aCount = 0; bCount = 0; val = 0;
+ 			} 
+
+			switch (aryNames[i]) {
+			  case "DYS389ii" :		  
+			  iNumData++;
+			  muSum += arySelected_MutRate[i];
+				if ((haplo1[i] > 0) && (haplo2[i] > 0) && 
+					    (haplo1[i-2] > 0) && (haplo2[i-2] > 0)) {
+              val = Math.abs(Number(haplo1[i])-Number(haplo1[i-2]) + 
+                           Number(haplo2[i-2]) - Number(haplo2[i]));
+					} else {val = 0;}
+ 				  break;
+
+				case "DYS19"  :
+				iNumData+=1;
+  			   muSum += arySelected_MutRate[i];
+				if ( (stra == "1") && (strb == "1") ) {val = Math.abs(haplo1[i]-haplo2[i]);}
+				else {val = Math.abs(a[0] - b[0]);
+				val = Math.min(val, 1);} 
+ 			   if (a.length !== b.length) { val++; }
+				
+				
+				break;
+					
+				case "DYS464" :
+				iNumData+=4;
+			   muSum += 4*arySelected_MutRate[i];
+					
+//				if( stra !== strb ) {
+//            for (var j in a) {for (var k in b) { if (a[j] == b[k]){ a[j] = 0; b[k] = 0; } }}
+//		      for (j=0; j < 4; j++){ aSum += parseInt(a[j]);  if (a[j] > 0) {aCount++;} } 
+//            for (k=0; k < 4; k++){ bSum += parseInt(b[k]);  if (b[k] > 0) {bCount++;} }
+//            }
+//				val = Math.abs(aSum - bSum);
+//			  val = Math.min(val, aCount, bCount);			} // if stra...
+
+			  if( stra !== strb ){
+           for (var j in a){ for (var k in b){ if (a[j] == b[k]) {a[j] = 0; b[k]=0;}}}
+			  for (j=0; j < 4; j++){ if (parseInt(a[j]) > 0) {aCount++;}} 
+           for (k=0; k < 4; k++){ if (parseInt(b[k]) > 0) {bCount++;}}
+			  val =  Math.min(aCount, bCount); 
+			} // if stra...
+			  
+			  if (a.length !== b.length) { val++; }
+
+				break;
+								
+				case "DYS385" :
+			   case "DYS459" :
+				case "CDY"    :
+				case "YCAII"  :
+				case "DYF395S1" :
+				case "DYS413" :
+				iNumData+=2;								
+	         muSum += 2*arySelected_MutRate[i];
+   
+				if( stra !== strb ){
+           for (var j in a){ for (var k in b){ if (a[j] == b[k]) {a[j] = 0; b[k]=0;}}}
+			  for (j=0; j < 2; j++){ aSum += parseInt(a[j]); if (parseInt(a[j]) > 0) {aCount++;}} 
+           for (k=0; k < 2; k++){ bSum += parseInt(b[k]); if (parseInt(b[k]) > 0) {bCount++;}}
+//  			  val = Math.abs(aSum - bSum);
+     val = Math.min(aCount, bCount);	}
+
+//			  if ( val > 0 ) {val = Math.min(val, aCount, bCount);	}
+//  else {val = Math.min(aCount, bCount);	}		} // if stra...
+
+			  if (a.length !== b.length) { val++; }
+				 break;				
+				default :
+            iNumData++;
+			   muSum += arySelected_MutRate[i];
+				
+				if (((haplo1[i] == 0) || (haplo2[i] == 0))  && ((haplo1[i] !== 0) || (haplo2[i] !== 0)) && (haplo1[i].trim() !== haplo2[i].trim())) 
+		   	{ val = 1; } // One marker is null but not both
+				else 
+				{ val = Math.abs(haplo1[i]-haplo2[i]); }
+			} // switch
+ 	} // if aryEnable	
+//	else {val = 0;}
+		
+				iColorVal = val;
+	  			Hybrid_val = val;
+ 			if (val > 0) {iInfDist++; iHybrid_Dist+= Hybrid_val; haploColor[i] = GetColorAll(iColorVal);} // if val > 0
+		   else {haploColor[i] = clrWhite; }
+
+	} // for var i in haplo1
+     muRate = muSum/iNumData;
+//	  alert("muRate " + iNumData + "  " + muRate);
+} // FindHaploDist
+
+
+function FindModal() {
+var iCount = -1;
+var iAlsoCount = -1
+var val = "";
+var mode = 1;
+var iHit =0;
+var aryTemp = new Array;
+  for (i in aryBlank) aryMode[i] = "";
+  for (i in aryBlank) aryTemp[i] = "";
+  var iMaxIdx = strYsearchNames.length;
+  for (var col=0; col<=iMaxIdx; col++) {
+		iCount= -1; iAlsoCount=0;
+
+    for (i in aryHit)
+	    aryHit[i] = 0;
+    for (var row in aryYTable) {
+		  val = String(aryYTable[row].aryHaplo[col]).replace(/ /g,"");
+//		  alert("Row " + row + ", Col " + col + " :" + val + ":");
+        if (val != "") { iAlsoCount = iAlsoCount + 1;
+//			  alert("Val[" + escape(val) + "]");
+        if (iCount==-1) {
+				  iCount = 0;
+					aryTemp[0] = val;
+				}
+				iHit = 0;
+        for (var num=1; num<=iCount; num++) {
+				  if (String(aryTemp[num]) == String(val)) {
+					  iHit = num
+					}					
+				}				
+				if (iHit == 0) {
+				  iCount = iCount + 1;
+					aryTemp[iCount] = String(val);
+					iHit = iCount
+				}
+  			aryHit[iHit] = aryHit[iHit] + 1;
+      }
+		} // for row
+    mode = 0;
+//		alert("Done, Row " + row + " col: " + col + ", Count: " + iCount  + ", AlsoCount: " + iAlsoCount);
+// Colin - shows no column modal is shown when undefined
+// aryMode[col] = "NA"
+if (iAlsoCount > 2) {for (var i=0; i<=iCount; i++) { if (aryHit[i] > aryHit[mode]) {mode = i;} aryMode[col] = String(aryTemp[mode]);}}
+//} else { i=iCount; mode = i; aryMode[col] = "";}
+		
+//   alert("col: " + col + ", mode: " + mode + ", AryMode[mode]: " + aryMode[mode] + 
+//         ", aryMode[col]:" + aryMode[col]);
+		document.frm1.txt2.value = document.frm1.txt2.value + aryMode[col] + "." + aryHit[mode] + " ";
+//}
+  } // for col
+//alert("modal:" + aryMode[0] + " " +aryMode[1] + " " + aryMode[2] + " " + aryMode[3] + " " + aryMode[4]);
+} // FindModal
+
+function MakeAlleleAry(aryAlleles) {
+var strTmp = "";
+var idx = 0;
+  for (var i=0; i < strYsearchNames.length; i++) {
+    strTmp = strYsearchNames[i];
+    if (strTmp.length > 0) {
+      aryAlleles[idx] = new Object;
+      aryAlleles[idx].name = strTmp;
+      var a = String(strTmp[i])
+//      strTmp = a.replace(/-|\//g,"");
+      strTmp = a.replace(/|\//g,"");
+      aryAlleles[idx].id = strTmp;
+      aryAlleles[idx].indx = idx;
+      idx++;
+    }
+  } // for
+} // MakeAlleleArray
+
+MakeAlleleAry(aryYsearchAlleles);
+//aryYsearchNames = strYsearchNames;
+
+
+function MakeChkBoxes(aryAlleles){
+var strName="<TD valign=center>Marker</TD>";
+var strCB = "<TD><A HREF='#Variance'>Default</A><BR>" + 
+            "<A HREF='#Enabled'>Enable</A></TD>";
+
+var iLen = 0;
+
+  for (var i in aryAlleles) {
+    strName+="<TD ID= mkr" + i + ">";
+    iLen = aryAlleles[i].name.length;
+    for (var j=0; j<iLen-1; j++) {
+      strName+=aryAlleles[i].name.substr(j,1) + "<BR>";
+    }
+    strName+=aryAlleles[i].name.substr(iLen-1,1) + "</TD>";
+
+ strCB+="<TD><INPUT TYPE=checkbox ID=ckbVariance disabled></INPUT>"
+ strCB += "<BR><INPUT TYPE=checkbox ID=ckbEnable CHECKED></INPUT></TD>";
+  }
+  document.write("<TR valign=top align=center CLASS=clsVert>" + 
+                 strName + "</TR>\n");
+  document.write("<TR>" + strCB + "</TR>\n");
+} 
+
+
+
+
+function CountCheckedAlleles(){
+  iCheckedAlleleCount = 0;
+  for (i in aryYsearchAlleles) {
+//    if (document.frm1.ckbVariance[i].checked){
+    if (Exists) {
+      aryCheckedMap[iCheckedAlleleCount] = i;
+			aryNames[iCheckedAlleleCount] = aryYsearchAlleles[i].name;
+			aryInvCheckedMap[i] = iCheckedAlleleCount;
+      aryEnable[iCheckedAlleleCount] = document.frm1.ckbEnable[i].checked
+		  iCheckedAlleleCount++;
+		} else {
+			aryInvCheckedMap[i] = -1;		  
+    }
+  }
+} // CountCheckedAlleles
+
+function Disable() {
+var disabled = document.frm1.ckbDisable.checked;
+var i = 0;
+for (i in aryEnable) {
+    if (disabled)  
+     document.frm1.ckbEnable[i].checked = aryDisable[i];
+   else 
+     document.frm1.ckbEnable[i].checked = 1;
+ }
+} // Disable
+
+function IsTabDelimited() {
+  var strng = String(document.frm1.txt1.value);
+  return (strng.search(/\t/) != -1);
+} // IsTabDelimited
+
+function CopyTxt(){
+  var i = 0;
+  var bAutoData = false;
+  var bAutoID = false;
+  var IDcol = -1;
+  var dataCol = -1;
+  var strAll = "";
+  var bTabDelimited = 0;
+  var strng = String(document.frm1.txt1.value);
+  var iMaxLineLen = 0;
+  aryYTable = new Array;
+  if (strng.length == 0) {
+	  alert("You must paste haplotype data into box provided");
+		return(1);
+	}
+//  CountCheckedAlleles();
+if (1) {
+  iCheckedAlleleCount = 0;
+  for (i in aryYsearchAlleles) {
+ //   if (document.frm1.ckbVariance[i].checked){
+    if (Exists) {
+     aryCheckedMap[iCheckedAlleleCount] = i;
+			aryNames[iCheckedAlleleCount] = aryYsearchAlleles[i].name;
+// alert("i   " + i + "  " + aryYsearchAlleles[i].name + "  " + iCheckedAlleleCount + "  " + aryNames[iCheckedAlleleCount]);
+      aryFluxusNames[iCheckedAlleleCount] = aryFluxusAlleles[i];
+			aryInvCheckedMap[i] = iCheckedAlleleCount;
+      aryEnable[iCheckedAlleleCount] = document.frm1.ckbEnable[i].checked
+		  iCheckedAlleleCount++;
+		} else {
+			aryInvCheckedMap[i] = -1;		  
+    }
+  }
+}
+  iMaxValueIdx = 0;
+
+  if (strng.search(/\t/) != -1) {
+    bTabDelimited = 1;
+  } else {
+    strng = strng.replace(/  /g," 0 ");
+    strng = strng.replace(/ +/g," ");
+  }
+    a = strng.split("\n");
+
+  strng = ""
+  for (i=0; i < 5; i++) {
+    if (document.frm1.radIDCol[i].checked)
+       IDcol = i;
+  }
+  for (i=0; i < 5; i++) {
+    if (document.frm1.radDataCol[i].checked)
+       dataCol = i;
+  }
+  dataCol += 1;
+  bAutoData = (dataCol == 5);
+  bAutoID = (IDcol == 4);
+  var nRow = 0;
+  var strRowID = "";
+	var bRowAlerted = false;
+  if (document.frm1.ckbModal.checked) {
+	  // initialize data for modal haplotype
+    aryYTable[1] = new Object;
+		aryYTable[1].strRowID = "modal";
+	  aryYTable[1].aryHaplo = aryMode;
+	  aryYTable[1].iNumData = 0;
+		aryYTable[1].strSort = "";
+		nRow = 1;
+	} // if create modal
+  for (var row in a) {
+    var iDataIdx = 0;
+		var strID = ""
+    if (a[row].length > 6) {
+      var aryHaploType = new Array(iCheckedAlleleCount);
+      for (i in aryBlank)
+//        aryHaploType[i] = 0;
+        aryHaploType[i] = "";
+      nRow++;
+      a[row] = a[row].replace(/^ +| +$|\n|\r/g,"");
+      if (bTabDelimited) {
+        b = a[row].split("\t");
+			} else {
+        b = a[row].split(" ");
+			}
+      var bStarted = 0;
+      var idx = 0;
+      var strLine = "";
+      var iNumData = 0;
+      var iDataSum = "";
+		  var iFoundCol = 0;
+        if (bAutoData) {
+				  for (var i=1; (i < b.length-3) && !iFoundCol; i++) {
+					  if ((b[i].replace(/[^\w]/g,"").search(/\D/)==-1) &&
+						    (b[i+1].replace(/[^\w]/g,"").search(/\D/)==-1) &&
+								 (b[i+2].replace(/[^\w]/g,"").search(/\D/)==-1)) {
+							var iB1 = Number(b[i]);
+							var iB2 = Number(b[i+1]);
+							var iB3 = Number(b[i+2]);
+							if((iB1 >= iYsearchMin[0]) && (iB1 <= iYsearchMax[0]) && 
+							   (iB2 >= iYsearchMin[1]) && (iB2 <= iYsearchMax[1]) &&
+							   (iB3 >= iYsearchMin[2]) && (iB3 <= iYsearchMax[2])) {
+								iFoundCol = i;
+								dataCol = i;
+							}
+						} // if b[i].
+					}
+				}
+      for (var col in b) {
+				if (col < dataCol) {
+          if (bAutoID) {
+					  strID += b[col] + " ";
+						if (col == dataCol-1) {
+ 					    strID = strID.replace(/^ +| +$/g,"");
+							strRowID = strID;
+              strLine = nRow + ": \"" + strLine + strID + "\" ";
+						}
+					} else {
+            if (col==IDcol) {
+ 					    strID = b[col].replace(/^ +| +$/g,"");
+  					  strRowID = strID;
+              strLine = nRow + ": \"" + strLine + strID + "\" ";
+						}
+					}
+        } else {
+				  if (col >= dataCol) {
+//            c = b[col].replace(/[^\w]/g,"");
+            c = b[col]
+						if (bTabDelimited) {
+						  if (c.length == 0)
+							  c = " ";
+						}
+            if (1 || (c.search(/\D/) == -1)) {
+              if (c.length == 1) {
+	  					  c = " " + c;
+							}
+							var val = Number(c);
+							if (val>0) {
+							  if (iNumData > iMaxValueIdx) 
+  							  iMaxValueIdx = iNumData;
+  							  iNumData++;
+							} else {
+//							  if (iNumData < iMaxValueIdx) {
+								  iNumData++;
+//								}
+							}
+//							aryHaploType[iDataIdx++] = val;
+							aryHaploType[iDataIdx++] = c;
+              if (iDataSum == "") {
+							  iDataSum = val;
+              }
+              strLine = strLine + c + " ";
+					  } else {
+				  	  document.frm1.txt2.value = strAll + strLine + c;
+							if (nRow <= 8)
+							  document.frm1.txt1.rows = 8;
+							else
+							  document.frm1.txt1.rows = nRow;
+							document.frm1.txt2.rows = row+1;
+							var strChar="";
+							for(idx=0; idx< c.length; idx++)
+							  strChar += c.charCodeAt(idx) + " ";
+							alert("Unexpected character: '" + c + "'" +
+							    "\nRow: " + nRow + ", Column: " + col +
+						      "\n\nAll data characters must be [0..9]\n" + 
+									"Charcode: " + strChar);
+							return;
+					  }
+					} // j>=dataCol
+				} // else col!=IDcol
+  		} // for col
+			if (iDataSum != "") {
+        if (iMaxLineLen < strLine.length)
+	  		  iMaxLineLen = strLine.length;
+        strAll += strLine + "\n";
+        aryYTable[nRow] = new Object;
+  			aryYTable[nRow].strRowID = strRowID;
+	  		aryYTable[nRow].aryHaplo = aryHaploType;
+		  	aryYTable[nRow].iNumData = iNumData;
+				aryYTable[nRow].strSort = "";
+			} else {
+			  nRow--;
+			}
+    } // if length a[row]
+  } // for row
+  if (document.frm1.ckbModal.checked) {
+	  aryYTable[1].iNumData = iMaxValueIdx;
+}
+//  if (iNumData > iCheckedAlleleCount)
+//	  alert("Number of data exceeds number of enabled alleles");
+  document.frm1.txt2.rows=nRow+1;
+  document.frm1.txt2.cols=iMaxLineLen+1;
+  document.frm1.txt1.rows=a.length+1;
+  document.frm1.txt2.value = strAll;
+//alert('iMaxValueIdx: ' + iMaxValueIdx + ', iCheckedAlleleCount: ' + iCheckedAlleleCount);
+  return(0);
+} // CopyTxt
+
+function ShowCodes(strng) {
+var strChar="";
+  for(var idx=0; idx< strng.length; idx++)
+		strChar += strng.charCodeAt(idx) + " ";
+  alert("Codes are:\n'" + strChar+"'");
+}
+
+function SetRefIdx() {
+  iRefIdx = 1;
+	if (document.frm1.radRef[1].checked) {
+    if (String(document.frm1.txtRowRef.value).search(/\D/)==-1) {
+  	  iRefIdx = document.frm1.txtRowRef.value;
+			if (document.frm1.ckbModal.checked)
+			  iRefIdx++;
+			if ((iRefIdx < 1) || (iRefIdx >= aryYTable.length)) {
+			  iRefIdx = 1;
+		    document.frm1.txtRowRef.value = "1";
+			}
+		} else {
+		  document.frm1.txtRowRef.value = "1";
+		}
+	} // if row ref checked
+} // SetRefIdx
+
+function ShowFTDNATable(doc) {
+ 
+   idx1 = 0;
+	strHaplo = "";
+  if (document.frm1.ckbLineNumbers.checked) { 
+    var iLength = (iMaxValueIdx+3);
+		var strBlank = "<TD>&nbsp;</TD>";
+	} else {
+	  var iLength = (iMaxValueIdx+2);
+		var strBlank = "";
+	}
+  iMaxAllelesPerRow = Number(document.frm1.txtRowAlleles.value);
+  if (iMaxAllelesPerRow < 10) 
+    iMaxAllelesPerRow = 10;
+  //alert("iMaxValueIdx: " + iMaxValueIdx);
+  iNumSections = Math.floor((iMaxValueIdx+1) / iMaxAllelesPerRow);
+  iRemainder = (iMaxValueIdx+1) % iMaxAllelesPerRow;
+  iSectionSize = iMaxValueIdx+1;
+  if (iRemainder > 0) {
+    iNumSections = iNumSections+1;
+    iSectionSize = iMaxAllelesPerRow;
+  }
+  iStartIdx = 0;
+  iEndIdx = iMaxAllelesPerRow;
+  if (iEndIdx > iMaxValueIdx)
+    iEndIdx = iMaxValueIdx+1; 
+  if (iEndIdx == 19) {iEndIdx = 20; iLength = 21; }  // Bug Workaround for nMarkers = 25
+
+	doc.write("\n<TABLE border=1 cellpadding=0 cellspacing=0 align=center>\n");
+    doc.write("<TR align=center><TD colspan=" + iLength  +
+	          " CLASS=clsTblTitle><A HREF='https://www.familytreedna.com/' target=_blank>\n" +
+						"Haplotype Table" + 
+						"\n</A></TD></TR>\n");
+  strFluxus = "";
+  strWeights="";
+  for (iSection=0; iSection<iNumSections; iSection++) {
+  doc.write("<TR align=center valign=top CLASS=clsVert>" + strBlank + "<TD valign=middle>ID</TD>");
+    for (var j=iStartIdx;j<iEndIdx;j++) {
+    var iLen = aryNames[j].length;
+    var strName = "";
+    for (k=0; k < aryNames[j].length; k++) {
+      strName+=aryNames[j].substr(k,1) + "<BR>";
+    }
+    if (aryEnable[j]==0) {
+      doc.write("<TD CLASS=clsDisabled>\n" + strName + "\n</TD>");
+    } else {
+      doc.write("<TD>\n" + strName  + "\n</TD>");
+    }
+    if (aryEnable[j]) {
+      if (j>0) {
+        strFluxus += ",";
+         if (!(document.frm1.radWeights[0].checked)) strWeights += ","};
+        strFluxus += aryFluxusNames[j];
+ if (!(document.frm1.radWeights[0].checked))
+      strWeights += arySelectedFluxusWeights[j];
+
+    }
+  }
+  
+<!-- not needed  doc.write("</TR>\n"); -->
+  
+  strFluxus += "\n" + strWeights + "\n\n";
+  strAlleleName = "";
+  for (i in aryYTable) {
+    if (bShowSource) 
+      var strName = aryYTable[i].strRowID.replace(/ +/g,"_");
+		else
+      var strName = aryYTable[i].strRowID.replace(/ +/g,"&nbsp;");
+    var strFluxusID = strName.replace("&nbsp;","");
+    strFluxus += strFluxusID.substring(0,14) + "\n";
+//    var strClass = "";
+    var strClass = " CLASS=clsCellData";
+	  FindHaploDist(aryYTable[i].aryHaplo,aryYTable[iRefIdx].aryHaplo,
+		      aryHaploColor);
+  	if (!document.frm1.radRef[2].checked) {
+      if (i==iRefIdx)
+		    strClass = " CLASS=clsRef";
+	    if ((i==1) && document.frm1.ckbModal.checked)
+		    strClass = " CLASS=clsRef";
+		}
+    if (document.frm1.ckbLineNumbers.checked){ 
+	    var strLineNum = "<TD>" + i + "</TD>";}
+		else {
+		  var strLineNum = "";}
+    var myRoot = document.getElementById('txtPathBox').value;
+    var myExt = ".htm";
+	 myID = strName.split("&nbsp;") 
+ 
+    if (document.frm1.radFileEx[1].checked) {myExt = ".html"};
+
+if (document.frm1.ckbKitLink.checked){
+   strData = "\n<TR align=center" + strClass + ">" + strLineNum + "<TD align=left\n><A HREF=" +  myRoot + myID[0] + myExt + ">" + strName + "\n<A></TD>";
+} else {
+   strData = "\n<TR align=center" + strClass + ">" + strLineNum + "<TD align=left>\n" + strName + "\n</TD>";}
+ 	 for (var j=iStartIdx;j<iEndIdx;j++) {
+		  val = String(aryYTable[i].aryHaplo[j]);
+      if (aryEnable[j]) {
+      if (j>0)
+        strFluxus += ",";
+      if (Number(aryYTable[i].aryHaplo[j])==0)
+        bHaveFluxusZero = true;
+      if (String(aryFluxusNames[j]) == "D389ii") {
+        strFluxus += String(Number(aryYTable[i].aryHaplo[j]) - Number(aryYTable[i].aryHaplo[j-2]));}
+      else
+        {strHaplo = String(aryYTable[i].aryHaplo[j]); 
+      idx1 = strHaplo.indexOf("-");
+		      if (idx1 != -1) {strFluxus += strHaplo.substring(0,idx1);} else {strFluxus += strHaplo;}		  
+      }}
+		
+ 	
+      if (bShowToolTipNames)
+        strAlleleName = " TITLE='" + aryNames[j] + "\n" + strName + "'";
+			if (val != "")
+        if (aryEnable[j]) {
+			  if ((aryHaploColor[j].length == 0) || document.frm1.radRef[2].checked)
+    		  strData += "<TD" + strAlleleName + strClass + ">" + aryYTable[i].aryHaplo[j] + "</TD>";
+				else
+    		  strData += "<TD BGCOLOR=" + aryHaploColor[j] + strAlleleName + strClass + ">" + 
+					   aryYTable[i].aryHaplo[j] + "</TD>";
+			  } else {
+    		  strData += "<TD CLASS=clsDisabled" + strClass + ">" + 
+					   aryYTable[i].aryHaplo[j] + "</TD>";
+				}
+			else
+  		  strData += "<TD>&nbsp;</TD>";
+		} // for j
+		doc.write("</TR>\n" + strData);
+    strFluxus += "\n1\n";
+  } // for i
+    doc.write("</TR>\n");
+    iStartIdx = iEndIdx;
+    iEndIdx = iEndIdx + iSectionSize;
+    if (iEndIdx > iMaxValueIdx)
+      iEndIdx = iMaxValueIdx+1;
+    if (iSection < iNumSections-1)
+      doc.write("<TR><TD colspan=" + (1+iSectionSize) + ">&nbsp;</TD></TR>");
+  } // for iSection
+  if (document.frm1.ckbLegend.checked) {
+    doc.writeln("<TR><TD colspan=" + iLength + ">");
+    ShowHaploLegend(doc);
+    doc.writeln("</TD></TR>");
+  }
+  if (bShowSource) doc.write("</TABLE>");
+  else doc.write("</TABLE><br>");
+} // ShowFTDNATable
+
+function ShowRawData(doc) {
+  doc.write("ID ");
+  for (var j=0;j<=iMaxValueIdx;j++) {
+    doc.write( aryNames[j] + " ");
+  }
+  doc.write("\n");
+  for (i in aryYTable) {
+    var strData = aryYTable[i].strRowID.replace(/ +/g,"_") + " ";
+		for (j=0; j<=iMaxValueIdx; j++) {
+		  val = aryYTable[i].aryHaplo[j];
+			if (val>0)
+   		  strData += aryYTable[i].aryHaplo[j] + " ";
+			else
+  		  strData += "0 ";
+		} // for j
+		doc.write(strData + "\n");
+  } // for i
+} // ShowRawData
+
+function ShowCSVData(doc) {
+  doc.write('"ID",');
+  for (var j=0;j<=iMaxValueIdx;j++) {
+    doc.write( '"' + aryNames[j] + '",');
+  }
+  doc.write("\n");
+  for (i in aryYTable) {
+    var strData = '"' + aryYTable[i].strRowID.replace(/ +/g,"_") + '",';
+		for (j=0; j<=iMaxValueIdx; j++) {
+		  val = String(aryYTable[i].aryHaplo[j]);
+ 		  strData += '" ' +  val + '",';
+		} // for j
+		doc.write(strData + "\n");
+  } // for i
+} // ShowCSVData
+
+function ShowGenDistTable(doc) {
+var iGeneticDist;
+var strColAry = new Array;
+var strRowName;
+var strTitle;
+  if (document.frm1.ckbLineNumbers.checked) { 
+    var iLength = (aryYTable.length+2);
+		var strBlank = "<TD>&nbsp;</TD>";
+	} else {
+	  var iLength = (aryYTable.length+1);
+		var strBlank = "";
+	}
+	doc.write("<TABLE border=1 cellpadding=0 cellspacing=0 align=center>\n");
+  doc.write("<TR align=center><TD colspan=" + (iLength - 1) +
+	          " CLASS=clsTblTitle>\nGenetic Distance\n</TD></TR>");
+  doc.write("<TR align=center valign=top CLASS=clsVert>" + strBlank + "<TD valign=middle>ID</TD>");
+  for (i in aryYTable) {
+    var strTmp = aryYTable[i].strRowID.replace( / +/g," ");
+    strColAry[i] = strTmp;
+		var strName = "";
+    for (k=0; k < strTmp.length; k++) {
+      strName+=strTmp.substr(k,1) + "<BR>";
+    }
+    var strClass = "";
+    if ((i == iRefIdx) && !document.frm1.radRef[2].checked)
+		  strClass = " CLASS=clsRef";
+    doc.write("<TD" + strClass + ">" + strName + "</TD>");
+  } // for i
+  for (i in aryYTable) {
+    if (bShowSource) 
+      var strName = aryYTable[i].strRowID.replace(/ +/g,"_");
+		else
+      var strName = aryYTable[i].strRowID.replace(/ +/g,"&nbsp;");
+    strRowName = strName;
+    var strClass = "";
+    if (document.frm1.ckbStatus.checked)
+      doc.frmStatus.txtStatus.value = "Processing genetic distance haplotype #" + i + " of " + (aryYTable.length-1);
+    aryYMatrix[i] = new Array;
+    if ((i == iRefIdx) && !document.frm1.radRef[2].checked)
+		  strClass = " CLASS=clsRef";
+    if (document.frm1.ckbLineNumbers.checked) 
+	    var strLineNum = "<TD>" + i + "</TD>";
+		else
+		  var strLineNum = "";
+  var myRoot = document.getElementById('txtPathBox').value;
+  var myExt = ".htm";
+  myID = strName.split("&nbsp;")
+   if (document.frm1.radFileEx[1].checked) {myExt = ".html"};
+
+if (document.frm1.ckbKitLink.checked){
+   strData = "\n<TR align=center" + strClass + ">" + strLineNum + "<TD align=left\n><A HREF=" +  myRoot + myID[0] + myExt + ">" + strName + "\n<A></TD>";
+} else {
+   strData = "\n<TR align=center" + strClass + ">" + strLineNum + "<TD align=left>\n" + strName + "\n</TD>";}
+		for (j in aryYTable) {
+		  aryYMatrix[i][j] = new Object;
+		  if (Number(i) <= Number(j)) {
+//alert('i <= j;  i=' + i + ', j=' + j);
+        FindHaploDist(aryYTable[i].aryHaplo, aryYTable[j].aryHaplo, aryHaploColor);
+	  		if (document.frm1.radMutModel[0].checked) {
+		  	  iGeneticDist = iHybrid_Dist;
+			  } else {
+			    iGeneticDist = iInfDist;
+  			}
+  			aryYMatrix[i][j].iGeneticDist = iGeneticDist;
+				aryYMatrix[i][j].iNumData = iNumData;
+        aryYMatrix[i][j].muRate = muRate;
+      } else {
+//alert('a i > j;  i=' + i + ', j=' + j);
+				iGeneticDist = aryYMatrix[j][i].iGeneticDist;
+				iNumData = aryYMatrix[j][i].iNumData;
+				muRate = aryYMatrix[j][i].muRate;
+  			aryYMatrix[i][j].iGeneticDist = iGeneticDist;
+				aryYMatrix[i][j].iNumData = iNumData;
+        aryYMatrix[i][j].muRate = muRate;
+//alert('b i > j;  i=' + i + ', j=' + j);
+			}
+      if (bShowToolTipNames) 
+        strTitle = " TITLE='" + strColAry[j] + "  \n" + strRowName + "'";
+      else
+        strTitle = "";
+      if (i != j) {
+			  var strColor = GetColor4(iGeneticDist,iNumData);
+        if (strColor.length > 0) {
+    			if ((j == iRefIdx) && !document.frm1.radRef[2].checked)
+					  strColor += " STYLE=\"COLOR:" + clrPaleBlue + "\"";
+				  strData += "<TD BGCOLOR=" + strColor + strTitle + ">" + iGeneticDist + "</TD>";
+				} else {
+  			  var strClass = "";
+    			if ((j == iRefIdx) && !document.frm1.radRef[2].checked)
+		  		  strClass = " CLASS=clsRef";
+				  strData += "<TD" + strClass + strTitle + ">" + iGeneticDist + "</TD>";
+				}
+			} else {
+        if (document.frm1.ckbShowDiagonalCount.checked) {
+  			  strData += "<TD CLASS=clsDiag" + strTitle + ">" + iNumData + "</TD>";
+        } else {
+  			  strData += "<TD CLASS=clsDiag" + strTitle + ">-</TD>";
+        }
+			}
+			  
+		} // for j
+		doc.write("</TR>\n" + strData);
+  } // for i
+  doc.write("</TR>\n");
+  if (document.frm1.ckbLegend.checked) {
+    doc.write("<TR><TD align=left colspan=" + (iLength-1) + ">");
+    ShowGDLegend(doc);
+    doc.write("</TD></TR>");
+ 
+  doc.write("<TR><TD align=left colspan=" + (iLength-1) + ">");
+	if (document.frm1.radMutModel[0].checked) {
+    doc.writeln("- Hybrid mutation model is used\n<BR>");
+	} else {
+    doc.writeln("- Infinite allele mutation model is used\n<BR>");
+	}
+  if (document.frm1.ckbShowDiagonalCount.checked)
+    doc.writeln("- Values on the diagonal indicate number of markers tested\n"); }
+if (bShowSource) doc.write("</TD></TR></TABLE>");
+else doc.write("</TD></TR></TABLE><BR>");
+} // ShowGenDistTable
+
+
+function CumProb0(mu, n, lamda, t) {
+var cumprob
+  cumprob = 1 - Math.exp(-(2 * mu * n + lamda) * t);
+  return cumprob;
+} // CumProb0
+
+function Factorial(n) {
+var factorial = 1;
+  for (var i=2; i <= n; i++)
+    factorial = factorial * i;
+  return factorial;
+} // Factorial
+
+function PosteriorDensity(t, lamda, mu, k, n){
+var numer1;
+var numer2; 
+var denom1;
+var denom2;
+var posteriordensity = 0;
+  if (k <= n) {
+    numer1 = 1;
+    for (var i=0; i<= (n - k); i++) 
+      numer1 = numer1 * (lamda + 2 * mu * (n - i));
+    denom1 = Math.exp((n - k) * Math.log(2)) * Factorial(n - k) * 
+		          Math.exp((n - k) * Math.log(mu));
+    denom2 = Math.exp(t * (2 * mu * k + lamda));
+    numer2 = Math.exp((n - k) * Math.log(1 - Math.exp(-2 * mu * t)));
+    posteriordensity = (numer1 / denom1) * (numer2 / denom2);
+  }
+  return posteriordensity;
+} // PosteriorDensity
+
+function CalcGMRCA(n, dist, mu, iProbability) {
+var t = 0;
+var lamda = 1.0 / 5000;
+var prev = 0;
+var cur = 0;
+var CumProb = 0;
+var PrevCumProb = 0;
+var Found50 = false;
+var Found = false;
+var k = n-dist;
+var i = 1;
+var iGenerationMax = 999;
+var fProbability = iProbability / 100;
+  
+  if (k < 0)
+    return(0);
+  while (!Found && (i < iGenerationMax)) {
+    t = i;
+    if (k < n) {
+      cur = PosteriorDensity(t, lamda, mu, k, n);
+      CumProb = CumProb + (prev + cur) / 2.0;
+    } else {
+      CumProb = CumProb0(mu, n, lamda, t);
+		}
+    if ((CumProb > fProbability) && !Found) {
+      if (Math.abs(PrevCumProb - fProbability) < 
+			    Math.abs(CumProb - fProbability))
+        iGeneration = i - 1;
+      else
+        iGeneration = i;
+      Found = true;
+    } 
+    prev = cur;
+    PrevCumProb = CumProb;
+    i = i + 1;
+  } // while
+  return(iGeneration);
+} // CalcGMRCA
+
+function CalcGMRCA_MLE(n, dist, mu){
+var k = n-dist;
+if (dist > 0) iGeneration = Math.round( (0.5*Math.log(n/k)/mu) + 0.5); 
+else iGeneration = 0;  
+return(iGeneration);
+} // CalcGMRCA_MLE
+
+function ShowGMRCATable(doc) {
+var iGeneticDist;
+var iMRCA;
+var muRateMin = 999;
+var muRateMax = -1;
+var strColAry = new Array;
+var strRowName;
+var strTitle;
+
+  if (document.frm1.ckbLineNumbers.checked) { 
+    var iLength = (aryYTable.length+2);
+		var strBlank = "<TD>&nbsp;</TD>";
+	} else {
+	  var iLength = (aryYTable.length+1);
+		var strBlank = "";
+	}
+  if (document.frm1.radMrcaUnits[0].checked) {
+	  var strUnits = "Generations";
+		var strRate = "";
+  } else {
+	  var strUnits = "Years";
+		var strRate = " Average generaton: " + document.frm1.txtUnits.value + 
+		  " years";
+  }
+  document.frm1.txtUnits.value = document.frm1.txtUnits.value.replace(/\D/g,"");
+	doc.write("<TABLE border=1 cellpadding=0 cellspacing=0 align=center>\n");
+  doc.write("<TR align=center><TD colspan=" + (iLength -1) +
+	          " CLASS=clsTblTitle>\nHaplotype Pairwise Time to Most Recent Common Ancestor (" + 
+						strUnits + ")\n</TD></TR>");
+  doc.write("<TR align=center valign=top CLASS=clsVert>" + strBlank + "<TD valign=middle>ID</TD>");
+  var mu = document.frm1.txtMutationRate.value;
+  for (i in aryYTable) {
+    var strTmp = aryYTable[i].strRowID.replace( / +/g," ");
+    strColAry[i] = strTmp;
+		var strName = "";
+    var strClass = "";
+    for (k=0; k < strTmp.length; k++) {
+      strName+=strTmp.substr(k,1) + "<BR>";
+    }
+    if ((i == iRefIdx) && !document.frm1.radRef[2].checked)
+		  strClass = " CLASS=clsRef";
+    doc.write("<TD" + strClass + ">" + strName + "</TD>");
+  } // for i
+  for (i in aryYTable) {
+    if (bShowSource) 
+      var strName = aryYTable[i].strRowID.replace(/ +/g,"_");
+		else
+      var strName = aryYTable[i].strRowID.replace(/ +/g,"&nbsp;");
+    strRowName = strName;
+    var strClass = "";
+	  if (bNeedMatrix) {
+		  aryYMatrix[i] = new Array;
+		}
+    if (document.frm1.ckbStatus.checked)
+      doc.frmStatus.txtStatus.value = "Processing TMRCA haplotype #" + i + " of " + (aryYTable.length-1);
+    if ((i == iRefIdx) && !document.frm1.radRef[2].checked)
+		  strClass = " CLASS=clsRef";
+    if (document.frm1.ckbLineNumbers.checked) 
+	    var strLineNum = "<TD>" + i + "</TD>";
+		else
+		  var strLineNum = "";
+    var myRoot = document.getElementById('txtPathBox').value;
+    var myExt = ".htm";
+    myID = strName.split("&nbsp;") 
+   if (document.frm1.radFileEx[1].checked) {myExt = ".html"};
+
+if (document.frm1.ckbKitLink.checked){
+   strData = "\n<TR align=center" + strClass + ">" + strLineNum + "<TD align=left\n><A HREF=" +  myRoot + myID[0] + myExt + ">" + strName + "\n<A></TD>";
+} else {
+   strData = "\n<TR align=center" + strClass + ">" + strLineNum + "<TD align=left>\n" + strName + "\n</TD>";}
+		for (j in aryYTable) {
+      if (bNeedMatrix)
+			  aryYMatrix[i][j] = new Object;
+      if (bNeedMatrix || document.frm1.radMutModel[0].checked) {
+   		  if (Number(i) <= Number(j)) {
+					FindHaploDist(aryYTable[i].aryHaplo, aryYTable[j].aryHaplo, 
+						  aryHaploColor);
+ 	        iGeneticDist = iInfDist;
+ 		    	aryYMatrix[i][j].iGeneticDist = iGeneticDist;
+				  aryYMatrix[i][j].iNumData = iNumData;
+          aryYMatrix[i][j].muRate = muRate;
+        } else {
+			  	iGeneticDist = aryYMatrix[j][i].iGeneticDist;
+  				iNumData = aryYMatrix[j][i].iNumData;
+					muRate = aryYMatrix[j][i].muRate;
+  			  aryYMatrix[j][i].iGeneticDist = iGeneticDist;
+	  			aryYMatrix[j][i].iNumData = iNumData;
+					aryYMatrix[j][i].muRate = muRate;
+  			}
+			} else {
+  	  	iGeneticDist = aryYMatrix[i][j].iGeneticDist;
+ 				iNumData = aryYMatrix[i][j].iNumData;
+				muRate = aryYMatrix[i][j].muRate;
+  		}
+      if (bShowToolTipNames) 
+        strTitle = " TITLE='" + strColAry[j] + "  \n" + strRowName + "'";
+      else
+        strTitle = "";
+// Confidence Start
+if (document.frm1.radProbability[0].checked) {
+// 05 start 
+      if (i != j) {
+				if (Number(i) < Number(j)) {
+          if ((mu>0) && document.frm1.radMutRate[0].checked) {
+            muRate = mu;
+					}
+					if (muRate > muRateMax)
+					  muRateMax = muRate;
+					if (muRate < muRateMin)
+					  muRateMin = muRate;
+     			iLowerGeneration = CalcGMRCA(iNumData, iGeneticDist,muRate, iLowerProbability);
+					aryYMatrix[i][j].iLowerGeneration = iLowerGeneration;
+				} else {
+					iLowerGeneration = aryYMatrix[j][i].iLowerGeneration;
+				  aryYMatrix[i][j].iLowerGeneration = iLowerGeneration;
+				}
+     };
+
+// 95 start     
+if (i != j) {
+
+	if (Number(i) < Number(j)) {
+          if ((mu>0) && document.frm1.radMutRate[0].checked) {
+            muRate = mu;
+					}
+					if (muRate > muRateMax)
+					  muRateMax = muRate;
+					if (muRate < muRateMin)
+					  muRateMin = muRate;
+     			iHigherGeneration = CalcGMRCA(iNumData, iGeneticDist,muRate, iHigherProbability);
+					aryYMatrix[i][j].iHigherGeneration = iHigherGeneration;
+				} else {
+					iHigherGeneration = aryYMatrix[j][i].iHigherGeneration;
+				  aryYMatrix[i][j].iHigherGeneration = iHigherGeneration;
+				}
+
+// 95 end
+      iMostLikelyEstimate = CalcGMRCA_MLE(iNumData, iGeneticDist,muRate)
+	     var strColor = GetColorGD(Number(iMostLikelyEstimate), Number(iMostLikelyEstimate), iNumData);			
+      if (document.frm1.radMrcaUnits[1].checked) {
+      iLowerGeneration = Number(iLowerGeneration)*document.frm1.txtUnits.value;
+//      iMostLikelyEstimate = Number(iMostLikelyEstimate)*document.frm1.txtUnits.value;
+				  iHigherGeneration = Number(iHigherGeneration)*document.frm1.txtUnits.value;
+        };
+
+       if (strColor.length > 0) {
+    			if ((j == iRefIdx) && !document.frm1.radRef[2].checked)
+					  strColor += " STYLE=\"COLOR:" + clrPaleBlue + "\"";
+				   strData += "<TD BGCOLOR=" + strColor + strTitle + ">" + iLowerGeneration  + "-" + iHigherGeneration + "</TD>";
+				} else {
+				  var strClass = "";
+					if ((j == iRefIdx) && !document.frm1.radRef[2].checked)
+					  strClass = " CLASS=clsRef";
+				   strData += "<TD" + strClass + strTitle + ">" + iLowerGeneration + "</TD>";
+				}
+			} else {
+			  aryYMatrix[i][j].iLowerGeneration = 0;
+        if (document.frm1.ckbShowDiagonalCount.checked) {
+  			  strData += "<TD CLASS=clsDiag" + strTitle + ">" + iNumData + "</TD>";
+        } else {
+  			  strData += "<TD CLASS=clsDiag" + strTitle + ">-</TD>";
+        }
+			}
+} // end confidence
+else  //start MLE
+if (i != j) {
+
+	if (Number(i) < Number(j)) {
+          if ((mu>0) && document.frm1.radMutRate[0].checked) {
+            muRate = mu;
+					}
+					if (muRate > muRateMax)
+					  muRateMax = muRate;
+					if (muRate < muRateMin)
+					  muRateMin = muRate;
+     			iMostLikelyEstimate = CalcGMRCA_MLE(iNumData, iGeneticDist,muRate);
+					aryYMatrix[i][j].iMostLikelyEstimate = iMostLikelyEstimate;
+				} else {
+					iMostLikelyEstimate = aryYMatrix[j][i].iMostLikelyEstimate;
+				  aryYMatrix[i][j].iMostLikelyEstimate = iMostLikelyEstimate;
+				}
+
+// 95 end
+  	   var strColor = GetColorGD(Number(iMostLikelyEstimate), Number(iMostLikelyEstimate), iNumData);			
+      if (document.frm1.radMrcaUnits[1].checked) {
+     iMostLikelyEstimate = Number(iMostLikelyEstimate)*document.frm1.txtUnits.value;
+       };
+
+       if (strColor.length > 0) {
+    			if ((j == iRefIdx) && !document.frm1.radRef[2].checked)
+					  strColor += " STYLE=\"COLOR:" + clrPaleBlue + "\"";
+				 strData += "<TD BGCOLOR=" + strColor + strTitle + ">" + iMostLikelyEstimate + "</TD>";
+				} else {
+				  var strClass = "";
+					if ((j == iRefIdx) && !document.frm1.radRef[2].checked)
+					  strClass = " CLASS=clsRef";
+				   strData += "<TD" + strClass + strTitle + ">" + iLowerGeneration + "</TD>";
+				}
+			} else {
+			  aryYMatrix[i][j].iLowerGeneration = 0;
+        if (document.frm1.ckbShowDiagonalCount.checked) {
+  			  strData += "<TD CLASS=clsDiag" + strTitle + ">" + iNumData + "</TD>";
+        } else {
+  			  strData += "<TD CLASS=clsDiag" + strTitle + ">-</TD>";
+        }
+			}
+		  
+		} // for j
+		doc.write("</TR>\n" + strData);
+  } // for i
+  doc.write("</TR>\n");
+
+
+  if (document.frm1.ckbLegend.checked) {
+    doc.write("<TR><TD align=left colspan=" + (iLength - 1) + ">");
+    ShowGMRCALegend(doc);
+    doc.write("</TD></TR>");
+    doc.write("<TR><TD align=left colspan=" + (iLength-1) + ">");
+    doc.write("- Infinite allele mutation model is used\n<BR>");
+	   doc.write("- Average mutation rate");
+    if ((mu>0) && document.frm1.radMutRate[0].checked) 
+		  doc.write(": " + mu + "\n<BR>");
+    else {
+		  doc.write(" varies: " + muRateMin.toFixed(4) + " to " +  muRateMax.toFixed(4));
+       if (document.frm1.radMutRate[1].checked)
+         doc.write("<BR>\- Mutation rates from I. McDonald, 2017\n<BR>");
+       else if (document.frm1.radMutRate[2].checked)
+			   // radMutRate[3] : Custom Rates
+         doc.write("<BR>\- Mutation rates from M. Heinila, 2012\n<BR>");
+    }
+  if (document.frm1.ckbShowDiagonalCount.checked)
+    doc.writeln("- Values on the diagonal indicate number of markers tested\n<BR>");
+  if (document.frm1.radProbability[0].checked)
+	  doc.write("- The TMRCA is expected to be in the range shown (5% to 95%)\n<BR>");
+  else
+     doc.write("- The maximum-likelihood estimate of the TMRCA.\n<BR>");
+  	  doc.write("- Related means in a genealogical time frame as <A HREF='https://isogg.org/tree/ISOGG_Glossary.html' target=_blank>\n" +
+                       " defined by ISOGG</A> \n<BR>");
+
+  if (strRate.length > 0)
+    doc.write("- " +  strRate);}
+if (bShowSource) doc.write("</TD></TR></TABLE>");
+else doc.write("</TD></TR></TABLE><BR>");
+
+} // ShowGMRCATable
+
+function ShowVarianceTable(doc) {
+var nMarkers = 102;
+var nA = aryYTable.length-1;
+var nCoalescenceAge = 0;
+var nConfidence = 0;
+var strConfidence = " ";
+var n5 = 0;
+var n95 = 0;
+var nGMRCA = 0;
+var nSigma = 0;
+var nRai = 0;
+var nRow = 0;
+var nFirstRow = 0;
+var sumRai;
+var sumRaSquaredi ;
+var nVarianceAi;
+var sumVarianceAi = 0;
+var sumVarianceAiSqd=0;
+var nEpsilon = 0.1;
+var nsumMuError = 0.0
+var sumMi = 0; 
+var nFVarA = 0;
+var sumFVarA = 0 ;
+var nMode = 0;
+var nRaSquaredi;
+var j = 0;
+var bHaveVarianceZero;
+var bModal = document.frm1.ckbModal.checked;
+var nRows = nA;
+if (bModal) nA -=1;
+
+  for (i in aryYTable) {
+  iMaxAllelesPerRow = Number(document.frm1.txtRowAlleles.value);
+  if (iMaxAllelesPerRow < 10) 
+    iMaxAllelesPerRow = 10;
+  //alert("iMaxValueIdx: " + iMaxValueIdx);
+  iNumSections = Math.floor((iMaxValueIdx+1) / iMaxAllelesPerRow);
+  iRemainder = (iMaxValueIdx+1) % iMaxAllelesPerRow;
+  iSectionSize = iMaxValueIdx+1;
+  if (iRemainder > 0) {
+    iNumSections = iNumSections+1;
+    iSectionSize = iMaxAllelesPerRow;
+  }
+  iStartIdx = 0;
+  iEndIdx = iMaxAllelesPerRow;
+  if (iEndIdx > iMaxValueIdx)
+    iEndIdx = iMaxValueIdx+1;
+    for (var j=iStartIdx;j<iEndIdx;j++) {
+		  val = String(aryYTable[i].aryHaplo[j]);
+      if (aryEnable[j]) {
+//      if (j>0)
+ //       strFluxus += ",";
+      if (Number(aryYTable[i].aryHaplo[j])==0)
+        bHaveVarianceZero = true;
+ 		  }}
+}  //for i
+
+
+FindModal();
+nMarkers = 0;
+	for (var col=0; col < iEndIdx; col++) {
+	   if (bModal) nFirstRow=2; else nFirstRow=1;
+		if (aryDisable[col] == 1 && aryEnable[col] == 1) {
+
+        sumRai = 0;
+        nRaSquaredi = 0;
+        sumRaSquaredi = 0;
+        for (var row=nFirstRow; row <= nRows; row ++) {
+  			switch (aryNames[col]) {
+			  case "DYS389ii":	
+        nRai =  Number( aryYTable[row].aryHaplo[col]-aryYTable[row].aryHaplo[col-2] ); 
+        nMode = aryMode[col]-aryMode[col-2];
+        break;
+     
+     default:
+        nRai = Number(aryYTable[row].aryHaplo[col]);
+        nMode = aryMode[col];
+        break;
+} // switch
+       sumRai += nRai;
+       nRaSquaredi = nRai*nRai;
+     	 sumRaSquaredi += nRaSquaredi;
+		 nRow = row;
+
+
+    	} // for row
+
+		  nVarianceAi = sumRaSquaredi/nA - sumRai*sumRai/(nA*nA);
+        sumVarianceAi += nVarianceAi;
+		  sumVarianceAiSqd += nVarianceAi*nVarianceAi;
+		  sumMi += arySelected_MutRate[col];		
+        nFVarA = nMode*nMode + sumRaSquaredi/nA - 2*nMode*sumRai/nA;
+        sumFVarA += nFVarA;
+		  if (aryYTable[nRow].aryHaplo[col].trim() !== "")	 nMarkers ++;
+
+
+		 }// if aryDisable
+
+		 
+  } // for col
+
+if (document.frm1.radMutRate[0].checked) {
+  sumMi = nMarkers*document.frm1.txtMutationRate.value;}
+  nCoalescenceAge = sumVarianceAi/sumMi;
+ 
+  nGMRCA = sumFVarA/sumMi;
+  nSigma = Math.sqrt((nGMRCA - nCoalescenceAge)/sumMi);
+	 nMinGMRCA = (nGMRCA - 2*nSigma);
+	 nMaxGMRCA = (nGMRCA + 2*nSigma);
+	 strUnits= "generations";
+	 strLabel = "GMRCA";
+
+	 if (document.frm1.radMrcaUnits[1].checked) {
+    var nYears = document.frm1.txtUnits.value;
+    nCoalescenceAge = nYears*nCoalescenceAge;
+	 
+    nGMRCA = nYears*nGMRCA;
+    nSigma = nYears*nSigma;
+	 nMinGMRCA =  nYears*nMinGMRCA;
+	 nMaxGMRCA =  nYears*nMaxGMRCA;
+	 strUnits = "years";
+	 strLabel = "TMRCA";
+	 } // if
+
+	 nConfidence = 1.96/sumMi*Math.sqrt((2/(nA-1)*sumVarianceAiSqd) + (nEpsilon*sumVarianceAi)*(nEpsilon*sumVarianceAi));
+	 n5 = Math.max(0, nCoalescenceAge - nConfidence);
+	 n95 = nCoalescenceAge + nConfidence;
+	 strConfidence = n5.toFixed(1) + " - " + n95.toFixed(1)
+    nsumMuError = nEpsilon*sumMi;	 
+
+doc.write("\n<TABLE border=1 cellpadding=3 cellspacing=3  align=center>\n");
+doc.write("<TR align=center CLASS=clsTblTitle><TD colspan=5 CLASS=clsRowHeader>\Intraclade or Coalescence Age\n</TD></TR>");
+doc.write("<TR align=center CLASS=clsCellData><TD  VALIGN=TOP CLASS=clsCellData >Single Copy<BR>(markers)</TD>");
+doc.write("<TD VALIGN=TOP CLASS=clsCellData>Haplotypes<BR>(Samples)</TD>");		  
+doc.write("<TD VALIGN=TOP>Sum of Mutation Rates<BR>(mutations per generation)</TD>");		  
+doc.write("<TD VALIGN=TOP>Intraclade Age<BR>(" + strUnits + ")</TD>");		  
+doc.write("<TD VALIGN=TOP>Confidence Interval<BR>5% to 95%<BR>(" + strUnits + ")</TD>");
+// doc.write("<TD VALIGN=TOP>" + strLabel + "<BR>(" + strUnits + ")</TD>");
+//doc.write("<TD VALIGN=TOP>Sigma<BR>(" + strUnits + ")</TD>");
+doc.write("		</TR>");
+doc.write("		<TR align=center CLASS=clsCellData>");
+doc.write("		  <TD >" + nMarkers.toFixed(0) + "</TD>");
+doc.write("      <TD >" + nA.toFixed(0) + "</TD>");		  
+doc.write("		  <TD >" + (sumMi).toFixed(3) + " &plusmn; " + nsumMuError.toFixed(4) + "</TD>");
+doc.write("		  <TD >" + nCoalescenceAge.toFixed(1) + "</TD>");
+doc.write("		  <TD >" + strConfidence + "</TD>");
+//doc.write("		  <TD >" + nGMRCA.toFixed(2) + "</TD>");
+//doc.write("		  <TD >" + nSigma.toFixed(2) + "</TD>");
+doc.write("		</TR>");
+if (document.frm1.ckbLegend.checked) {
+doc.write("<TR><TD align=left colspan=5>");
+doc.writeln("- Nordtvedt's method is used\n<BR>");
+doc.writeln("- Default multi-valued markers are disabled\n<BR>");
+if (document.frm1.radMutRate[1].checked)
+doc.writeln("- I. McDonald's averaged mutation rates are used\n<BR>");
+else if (document.frm1.radMutRate[2].checked)
+doc.writeln("- Heinila's mutation rates are used\n<BR>");
+doc.writeln("- DYS389i,ii is computed as DYS389ii-DYS389i\n<BR>");
+//doc.writeln("- Uncertainty in the sum of the mutation rates assumed to be " + nEpsilon.toFixed(2) + "\n<BR>");
+}
+if (bShowSource) doc.write("</TD></TR></TABLE>");
+else doc.write("</TD></TR></TABLE><BR>");
+return bHaveVarianceZero;
+} // ShowVariance Table
+
+function GetStrToken(strToken) {
+var str;
+  str = String(strToken);
+  if (str.length == 0)
+	  str = "00";
+  else if (str.length == 1)
+	  str = "0" + str;
+  return(str);
+}
+
+function fctnSort(a,b){
+//var na = Number(a.strSort);
+//var nb = Number(b.strSort);
+  for (var i=0; i<2; i++) {
+//	  alert('Sorting ' + a.aryHaplo[i] + ' - ' + b.aryHaplo[i]);
+    if (Number(a.aryHaplo[i]) < Number(b.aryHaplo[i]))
+		  return -1
+    if (Number(a.aryHaplo[i]) > Number(b.aryHaplo[i]))
+		  return 1
+  }
+  return 0
+}
+
+function DoSort() {
+//  for (var i in aryYTable) {
+//alert('Sorting: ' +i);
+//	  for (var j=0; j<2; j++) {
+//		  aryYTable[i].strSort += GetStrToken(aryYTable[i].aryHaplo[j]);
+//		}
+//		alert('strSort[' + i + ']:' + aryYTable[i].strSort);
+//	}
+	aryYTable.sort(fctnSort);
+} // DoSort
+
+
+
+function ShowMuRate(doc) {
+var strMuRateType;
+  if (document.frm1.radMutRate[0].checked)
+    strMuRateType = "Constant, " + Number(document.frm1.txtMutationRate.value);
+  else if (document.frm1.radMutRate[1].checked)
+    strMuRateType = "I. McDonald values";
+  else 
+    strMuRateType = "Heinila values";
+  doc.write("<TABLE border=1 cellpadding=0 cellspacing=0 align=center>\n");
+  doc.write("<TR CLASS=clsTblTitle align=center><TD colspan=16 align=center>Mutation Rates - " + strMuRateType + "</TD></TR>\n");
+  doc.write("<TR align=center CLASS=clsRowHeader>\n");
+  for (i=0; i < 11; i++)
+    doc.write("<TD>" + aryYsearchAlleles[i].name + "</TD>");
+  doc.write("<TD colspan=5>&nbsp;</TD></TR><TR align=center>\n");
+  for (i=0; i < 11; i++)
+    doc.write("<TD" + aryMutRateType[i] + ">" + arySelected_MutRate[i].toFixed(6) + "</TD>");
+  doc.write("<TD colspan=5>&nbsp;</TD></TR>\n");
+
+  doc.write("<TR><TD colspan=16>&nbsp;</TD></TR>\n");
+  doc.write("<TR align=center CLASS=clsRowHeader>");
+  for (i=11; i < 20; i++)
+    doc.write("<TD>" + aryYsearchAlleles[i].name + "</TD>");
+  doc.write("<TD colspan=7>&nbsp;</TD></TR>\n");
+  doc.write("<TR align=center>\n");
+  for (i=11; i < 20; i++)
+    doc.write("<TD" + aryMutRateType[i] + ">" + arySelected_MutRate[i].toFixed(6) + "</TD>");
+  doc.write("<TD colspan=7>&nbsp;</TD></TR>\n");
+
+  doc.write("<TR><TD colspan=16>&nbsp;</TD></TR>\n");
+  doc.write("<TR align=center CLASS=clsRowHeader>");
+  for (i=20; i < 30; i++)
+    doc.write("<TD>" + aryYsearchAlleles[i].name + "</TD>");
+  doc.write("<TD colspan=6>&nbsp;</TD></TR><TR align=center>\n");
+  for (i=20; i < 30; i++)
+    doc.write("<TD" + aryMutRateType[i] + ">" + arySelected_MutRate[i].toFixed(6) + "</TD>");
+  doc.write("<TD colspan=6>&nbsp;</TD></TR>\n");
+
+  doc.write("<TR><TD colspan=16>&nbsp;</TD></TR>\n");
+  doc.write("<TR align=center CLASS=clsRowHeader>");
+  for (i=30; i < 43; i++)
+    doc.write("<TD>" + aryYsearchAlleles[i].name + "</TD>");
+  doc.write("<TD colspan=3>&nbsp;</TD></TR><TR align=center>\n");
+  for (i=30; i < 43; i++)
+    doc.write("<TD" + aryMutRateType[i] + ">" + arySelected_MutRate[i].toFixed(6) + "</TD>");
+  doc.write("<TD colspan=3>&nbsp;</TD></TR>\n");
+
+  doc.write("<TR><TD colspan=16>&nbsp;</TD></TR>\n");
+  doc.write("<TR align=center CLASS=clsRowHeader>");
+  for (i=43; i < 58; i++)
+    doc.write("<TD>" + aryYsearchAlleles[i].name + "</TD>");
+  doc.write("<TD colspan=1>&nbsp;</TD></TR><TR align=center>\n");
+  for (i=43; i < 58; i++)
+    doc.write("<TD" + aryMutRateType[i] + ">" + arySelected_MutRate[i].toFixed(6) + "</TD>");
+  doc.write("<TD colspan=1>&nbsp;</TD></TR>\n");
+
+  doc.write("<TR><TD colspan=16>&nbsp;</TD></TR>\n");
+  doc.write("<TR align=center CLASS=clsRowHeader>");
+  for (i=58; i < 73; i++)
+    doc.write("<TD>" + aryYsearchAlleles[i].name + "</TD>");
+  doc.write("<TD colspan=1>&nbsp;</TD></TR><TR align=center>\n");
+  for (i=58; i < 73; i++)
+    doc.write("<TD" + aryMutRateType[i] + ">" + arySelected_MutRate[i].toFixed(6) + "</TD>");
+  doc.write("<TD colspan=1>&nbsp;</TD></TR>\n");
+
+  doc.write("<TR><TD colspan=16>&nbsp;</TD></TR>\n");
+  doc.write("<TR align=center CLASS=clsRowHeader>");
+  for (i=73; i < 88; i++)
+    doc.write("<TD>" + aryYsearchAlleles[i].name + "</TD>");
+  doc.write("<TD colspan=1>&nbsp;</TD></TR><TR align=center>\n");
+  for (i=73; i < 88; i++)
+    doc.write("<TD" + aryMutRateType[i] + ">" + arySelected_MutRate[i].toFixed(6) + "</TD>");
+  doc.write("<TD colspan=1>&nbsp;</TD></TR>\n");
+
+  doc.write("<TR><TD colspan=16>&nbsp;</TD></TR>\n");
+  doc.write("<TR align=center CLASS=clsRowHeader>");
+  for (i=88; i < 102; i++)
+    doc.write("<TD>" + aryYsearchAlleles[i].name + "</TD>");
+  doc.write("<TD colspan=2>&nbsp;</TD></TR><TR align=center>\n");
+  for (i=88; i < 102; i++)
+    doc.write("<TD" + aryMutRateType[i] + ">" + arySelected_MutRate[i].toFixed(6) + "</TD>");
+  doc.write("<TD colspan=2>&nbsp;</TD></TR>\n");
+
+  doc.write("<TR><TD colspan=16>&nbsp;</TD></TR>\n");
+  doc.write("</TABLE>\n");
+} // ShowMuRate
+
+function ShowSetup(doc) {
+  doc.write("<BR><B>Setup Data</B><BR>");
+  doc.write("<TEXTAREA cols=80 rows=103>");
+  str = "; type num name exists enable mutRate\n";
+  for (i in strYsearchNames) {
+    str = str + "mkr " + i + " " + aryYsearchAlleles[i].name + " " +
+          Number(document.frm1.ckbVariance[i].checked) + " " +
+          Number(document.frm1.ckbEnable[i].checked) + " " +
+  				arySelected_MutRate[i] + "\n";
+  }
+  doc.write(str);
+
+  // color: clr name value
+  doc.write("clr " + "strColorTightly " + strColorTightly + "\n");
+  doc.write("clr " + "strColorRelated " + strColorRelated + "\n");
+  doc.write("clr " + "strColorProbRelated " + strColorProbRelated + "\n");
+  doc.write("clr " + "strColorPosRelated " + strColorPosRelated + "\n");
+  doc.write("clr " + "strColorNotEnough " + strColorNotEnough + "\n");
+  
+  doc.write("clr " + "strColorDist_0_9 " + strColorDist_0_9 + "\n");
+  doc.write("clr " + "strColorDist_10_19 " + strColorDist_10_19 + "\n");
+  doc.write("clr " + "strColorDist_20_29 " + strColorDist_20_29 + "\n");
+  doc.write("clr " + "strColorDist_30_39 " + strColorDist_30_39 + "\n");
+  doc.write("clr " + "strColorDist_40_Plus " + strColorDist_40_Plus + "\n");
+  
+  doc.write("clr " + "strBodyBackGroundColor " + strBodyBackGroundColor + "\n");
+  doc.write("clr " + "strBorderColor " + strBorderColor + "\n");
+  doc.write("clr " + "strTableBackgroundColor " + strTableBackgroundColor + "\n");
+  doc.write("clr " + "strTableTitleColor " + strTableTitleColor + "\n");
+  doc.write("clr " + "strDiagonalBgColor " + strDiagonalBgColor + "\n");
+  doc.write("clr " + "strDiagonalFontColor " + strDiagonalFontColor + "\n");
+  doc.write("clr " + "strDisabledBgColor " + strDisabledBgColor + "\n");
+  doc.write("clr " + "strDisabledFontColor " + strDisabledFontColor + "\n");
+  doc.write("clr " + "strRefdataBgColor " + strRefdataBgColor + "\n");
+  doc.write("clr " + "strRefdataFontColor " + strRefdataFontColor + "\n");
+  doc.write("clr " + "strNoMutationRate " + strNoMutationRate + "\n");
+  
+  doc.write("clr " + "strGD1 " + strGD1 + "\n");
+  doc.write("clr " + "strGD2 " + strGD2 + "\n");
+  doc.write("clr " + "strGD3 " + strGD3 + "\n");
+
+  // checkbox: ckb name value
+  doc.write("ckb ckbHaplo " + Number(document.frm1.ckbHaplo.checked) + "\n")
+  doc.write("ckb ckbFluxus " + Number(document.frm1.ckbFluxus.checked) + "\n")
+  doc.write("ckb ckbKitLink " + Number(document.frm1.ckbKitLink.checked) + "\n")
+  doc.write("ckb ckbGenDist " + Number(document.frm1.ckbGenDist.checked) + "\n")
+  doc.write("ckb ckbGMRCA " + Number(document.frm1.ckbGMRCA.checked) + "\n")
+  doc.write("ckb ckbClade " + Number(document.frm1.ckbClade.checked) + "\n")
+  
+  doc.write("ckb ckbLineNumbers " + Number(document.frm1.ckbLineNumbers.checked) + "\n")
+  doc.write("ckb ckbModal " + Number(document.frm1.ckbModal.checked) + "\n")
+  doc.write("ckb ckbLegend " + Number(document.frm1.ckbLegend.checked) + "\n")
+  doc.write("ckb ckbStatus " + Number(document.frm1.ckbStatus.checked) + "\n")
+  doc.write("ckb ckbShowToolTipNames " + Number(document.frm1.ckbShowToolTipNames.checked) + "\n")
+  doc.write("ckb ckbShowDiagonalCount " + Number(document.frm1.ckbShowDiagonalCount.checked) + "\n")
+  doc.write("ckb ckbShowSource " + Number(document.frm1.ckbShowSource.checked) + "\n")
+  doc.write("ckb ckbShowCSV " + Number(document.frm1.ckbShowCSV.checked) + "\n")
+  doc.write("ckb ckbShowMuRate " + Number(document.frm1.ckbShowMuRate.checked) + "\n")
+ 
+  doc.write("ckb ckbDisable " + Number(document.frm1.ckbDisable.checked) + "\n")
+  
+
+  // radio button: rad name num value
+  doc.write("rad radMutModel 0 " + Number(document.frm1.radMutModel[0].checked) + "\n");
+  doc.write("rad radMutModel 1 " + Number(document.frm1.radMutModel[1].checked) + "\n");
+  doc.write("rad radProbability 0 " + Number(document.frm1.radProbability[0].checked) + "\n");
+  doc.write("rad radProbability 1 " + Number(document.frm1.radProbability[1].checked) + "\n");
+  <!-- doc.write("rad radProbability 2 " + Number(document.frm1.radProbability[2].checked) + "\n"); -->
+  doc.write("rad radMutRate 0 " + Number(document.frm1.radMutRate[0].checked) + "\n");
+  doc.write("rad radMutRate 1 " + Number(document.frm1.radMutRate[1].checked) + "\n");
+  doc.write("rad radMutRate 2 " + Number(document.frm1.radMutRate[2].checked) + "\n");
+   doc.write("rad radMrcaUnits 0 " + Number(document.frm1.radMrcaUnits[0].checked) + "\n");
+  doc.write("rad radMrcaUnits 1 " + Number(document.frm1.radMrcaUnits[1].checked) + "\n");
+  
+  doc.write("rad radRef 0 " + Number(document.frm1.radRef[0].checked) + "\n");
+  doc.write("rad radRef 1 " + Number(document.frm1.radRef[1].checked) + "\n");
+  doc.write("rad radRef 2 " + Number(document.frm1.radRef[2].checked) + "\n");
+  doc.write("rad radIDCol 0 " + Number(document.frm1.radIDCol[0].checked) + "\n");
+  doc.write("rad radIDCol 1 " + Number(document.frm1.radIDCol[1].checked) + "\n");
+  doc.write("rad radIDCol 2 " + Number(document.frm1.radIDCol[2].checked) + "\n");
+  doc.write("rad radIDCol 3 " + Number(document.frm1.radIDCol[3].checked) + "\n");
+  doc.write("rad radIDCol 4 " + Number(document.frm1.radIDCol[4].checked) + "\n");
+  doc.write("rad radDataCol 0 " + Number(document.frm1.radDataCol[0].checked) + "\n");
+  doc.write("rad radDataCol 1 " + Number(document.frm1.radDataCol[1].checked) + "\n");
+  doc.write("rad radDataCol 2 " + Number(document.frm1.radDataCol[2].checked) + "\n");
+  doc.write("rad radDataCol 3 " + Number(document.frm1.radDataCol[3].checked) + "\n");
+  doc.write("rad radDataCol 4 " + Number(document.frm1.radDataCol[4].checked) + "\n");
+  
+
+  // textbox: txt name value
+  doc.write("txt txtRowAlleles " + document.frm1.txtRowAlleles.value + "\n");
+<!--   doc.write("txt txtProbability " + document.frm1.txtProbability.value + "\n"); -->
+  doc.write("txt txtMutationRate " + document.frm1.txtMutationRate.value + "\n");
+  doc.write("txt txtUnits " + document.frm1.txtUnits.value + "\n");
+  doc.write("txt txtRowRef " + document.frm1.txtRowRef.value + "\n");
+
+  doc.write("</TEXTAREA><P>");
+} // ShowSetup
+
+function MakeWindowTable() {
+var strData = "";
+var doc;
+var txtArea = "<TEXTAREA cols=150 rows=10>";
+var i;
+
+  for (i in arySelected_MutRate)
+    aryMutRateType[i] = "";
+
+  if (document.frm1.radMutRate[0].checked) {
+    for (i in arySelected_MutRate) {
+      arySelected_MutRate[i] = Number(document.frm1.txtMutationRate.value);
+      arySelectedFluxusWeights[i] = 0;		
+    } // for
+  } else if (document.frm1.radMutRate[1].checked) {
+    for (i in arySelected_MutRate) {
+      arySelected_MutRate[i] = aryMcDonald_MutRate[i];
+      arySelectedFluxusWeights[i] = aryMcDonaldFluxusWeights[i];		
+		
+      if (arySelected_MutRate[i] == 0) {
+        arySelected_MutRate[i] = Number(document.frm1.txtMutationRate.value);
+        aryMutRateType[i] = " CLASS=clsNoMutRate";
+      }
+    } // for
+  } else if (document.frm1.radMutRate[2].checked) {
+    for (i in arySelected_MutRate) {
+      arySelected_MutRate[i] = aryHeinila_MutRate[i];
+		arySelectedFluxusWeights[i] = aryHeinilaFluxusWeights[i];
+      if (arySelected_MutRate[i] == 0) {
+        arySelected_MutRate[i] = Number(document.frm1.txtMutationRate.value);
+        aryMutRateType[i] = " CLASS=clsNoMutRate";
+      }
+    }
+  }
+
+
+
+  bHaveFluxusZero = false;
+  bShowSource = document.frm1.ckbShowSource.checked;
+  bShowCSV = document.frm1.ckbShowCSV.checked;
+  bShowMuRate = document.frm1.ckbShowMuRate.checked;
+ 
+  bShowToolTipNames = document.frm1.ckbShowToolTipNames.checked;
+ 
+  var status = CopyTxt();
+  
+  if (undefined != aryYMatrix)
+    aryYMatrix = undefined;
+  aryYMatrix = new Array;
+  if (status == 0) {
+ 
+    FindModal();
+    newWin = OpenWindow(350,550,"Y-DNA Comparison Tables");
+    doc = newWin.document;
+
+    SetRefIdx();
+
+ 
+   if (bShowSource) {
+		  doc.write("<P>Style<BR>" + txtArea);
+		  MakeStyle(doc);
+			doc.write("</TEXTAREA><P>");
+    }
+    if (bShowSource) {
+		  doc.write("<P>Raw Data<BR>" + txtArea);
+      ShowRawData(doc);
+      doc.write("</TEXTAREA><P>");
+		}
+    if (bShowCSV) {
+		  doc.write("<P>CSV Data<BR>" + txtArea);
+      ShowCSVData(doc);
+      doc.write("</TEXTAREA><P>");
+		}
+  	if (document.frm1.ckbHaplo.checked) {
+      if (document.frm1.ckbStatus.checked)
+        doc.frmStatus.txtStatus.value = "Creating haplotype table";
+      if (bShowSource) 
+			  doc.write("<P>Haplotype table<BR>" + txtArea);
+        ShowFTDNATable(doc);
+           if (bShowSource) 
+           doc.write("</TEXTAREA><P>");
+     if (document.frm1.ckbFluxus.checked) {
+       if (iMaxValueIdx <= iMaxAllelesPerRow) {
+          doc.write("<P>Fluxus data - paste into a .ych file<BR>" + txtArea + strFluxus +  "</TEXTAREA><P>");
+          if (bHaveFluxusZero) {
+           alert("Error, Fluxus requires valid values for every marker.\n" +
+                  "  Please disable markers which have any missing values, or\n" +
+                  "  remove the haplotypes that have any missing values for enabled markers");
+           doc.write("Error, Fluxus requires valid values for every marker.\n" +
+                  "  Please disable markers which have any missing values, or\n" +
+                  "  remove the haplotypes that have any missing values for enabled markers");}
+       } else {
+         alert("Fluxus output failed. \n\n" +
+                "Fluxus output requires 'Max alleles per row' to be\n" +
+               "at least as large as total number of alleles");
+
+      } // iMaxValueIdx
+     } // if Fluxus data enabled
+		} //ckbHaplo.checked)
+
+
+
+  	if (document.frm1.ckbGenDist.checked) {
+      if (document.frm1.ckbStatus.checked)
+        doc.frmStatus.txtStatus.value = "Creating genetic distance table";
+      if (bShowSource) 
+			  doc.write("<P>Genetic Distance table<BR>" + txtArea);
+      ShowGenDistTable(doc);
+      if (bShowSource) 
+        doc.write("</TEXTAREA><P>");
+      bNeedMatrix = false;
+		} else
+      bNeedMatrix = true;
+
+  	if (document.frm1.ckbGMRCA.checked && document.frm1.ckbTMRCA.checked  ) {
+      if (document.frm1.ckbStatus.checked)
+
+        doc.frmStatus.txtStatus.value = "Creating TMRCA table";
+      if (bShowSource) 
+  		  doc.write("<P>TMRCA table<BR>" + txtArea);
+      ShowGMRCATable(doc);
+      if (bShowSource) 
+        doc.write("</TEXTAREA><P>");
+
+		}
+
+// Variance
+  	if (document.frm1.ckbClade.checked && document.frm1.ckbTMRCA.checked) {
+      if (document.frm1.ckbStatus.checked)
+       doc.frmStatus.txtStatus.value = "Computing Variances";
+     if (bShowSource) 
+			  doc.write("<P>Variance Statistics<BR>" + txtArea);
+    bHaveVarianceZero = ShowVarianceTable(doc);
+      if (bShowSource) 
+       doc.write("</TEXTAREA><P>");
+          if (bHaveVarianceZero){
+            alert("Error, The variance computation requires valid values for every marker.\n" +
+                  "  Please disable markers which have any missing or null values, or\n" +
+                  "  remove the haplotypes that have any missing or null values for enabled markers");
+			   doc.write("Error, The variance computation requires valid values for every marker.\n" +
+                  "  Please disable markers which have any missing or null values, or\n" +
+                  "  remove the haplotypes that have any missing or null values for enabled markers");}
+
+		 
+      bNeedMatrix = false;
+		} else
+      bNeedMatrix = true;
+// End Variance
+
+   if (document.frm1.ckbShowMuRate.checked) {
+   if (bShowSource) doc.write("<P>Mutation Rates<BR>" + txtArea);
+	ShowMuRate(doc);
+   if (bShowSource) doc.write("</TEXTAREA><P>");			 
+   }
+  
+  
+
+    if (document.frm1.ckbStatus.checked)
+      doc.frmStatus.txtStatus.value = "Finished";
+     CloseWindow(newWin);
+  }
+} // MakeWindowTable
+
+
+ function SetGMRCA(){
+	document.frm1.ckbGMRCA.disabled = !document.frm1.ckbTMRCA.checked;
+	document.frm1.ckbClade.disabled = !document.frm1.ckbTMRCA.checked;
+	document.frm1.txtMutationRate.disabled = !document.frm1.ckbTMRCA.checked;
+ 	document.frm1.txtUnits.disabled = !document.frm1.ckbTMRCA.checked;
+ 	if (document.frm1.ckbTMRCA.checked) {
+		document.frm1.radMrcaUnits[0].disabled = false;
+		document.frm1.radMrcaUnits[1].disabled = false;
+		document.frm1.radProbability[0].disabled = false;
+		document.frm1.radProbability[1].disabled = false;
+		document.frm1.radMutRate[0].disabled = false;
+		document.frm1.radMutRate[1].disabled = false;
+		document.frm1.radMutRate[2].disabled = false;
+	} else {
+		document.frm1.radMrcaUnits[0].disabled = true;
+		document.frm1.radMrcaUnits[1].disabled = true;
+		document.frm1.radProbability[0].disabled = true;
+		document.frm1.radProbability[1].disabled = true;
+		document.frm1.radMutRate[0].disabled = true;
+		document.frm1.radMutRate[1].disabled = true;
+		document.frm1.radMutRate[2].disabled = true;
+}			
+ 
+} // SetGMRCA
+
+
+function CheckModal() {
+  if (document.frm1.ckbModal.checked) {
+	  document.frm1.radRef[0].checked = true;
+	  document.frm1.radRef[0].disabled = false;
+	} else {
+	  document.frm1.radRef[0].disabled = true;
+		document.frm1.radRef[1].checked = true;
+	}
+} // CheckModal
+
+function Sync() {
+for (i=0; i<3; i++)
+document.frm1.radMutRate[i].checked = document.frm1.radWeights[i].checked;
+} //Sync
+
+function Sync2() {
+for (i=0; i<3; i++)
+document.frm1.radWeights[i].checked = document.frm1.radMutRate[i].checked; 
+} //Sync2
+
+function CheckGenDist() {
+  if (document.frm1.ckbGenDist.checked) {
+	  document.frm1.radMutModel[0].disabled = false;
+	  document.frm1.radMutModel[1].disabled = false;
+	} else {
+	  document.frm1.radMutModel[0].disabled = true;
+	  document.frm1.radMutModel[1].disabled = true;
+	}
+} // CheckGenDist
+
+function CheckFTDNA() {
+	  document.frm1.txtPath.disabled = !document.frm1.ckbHaplo.checked;
+	  document.frm1.ckbFluxus.disabled = !document.frm1.ckbHaplo.checked;
+	  document.frm1.ckbKitLink.disabled = !document.frm1.ckbHaplo.checked;
+	  document.frm1.txtRowAlleles.disabled = !document.frm1.ckbHaplo.checked;
+if (document.frm1.ckbHaplo.checked) {
+     document.frm1.radFileEx[0].disabled = false;
+     document.frm1.radFileEx[1].disabled = false;
+     document.frm1.radFileEx[0].disabled = false;
+     ocument.frm1.radFileEx[1].disabled = false;
+     document.frm1.radWeights[0].disabled = false;
+     document.frm1.radWeights[1].disabled = false;
+     document.frm1.radWeights[2].disabled = false;
+} else {
+     document.frm1.radFileEx[0].disabled = true;
+     document.frm1.radFileEx[1].disabled = true;
+     document.frm1.radWeights[0].disabled = true;
+     document.frm1.radWeights[1].disabled = true;
+     document.frm1.radWeights[2].disabled = true;
+ 	  }
+} // CheckFTDNA
+
+function CheckHaplo() {
+  if (document.frm1.ckbHaplo.checked) {
+	  document.frm1.ckbModal.disabled = false;
+	  document.frm1.ckbModal.checked = true;
+	  document.frm1.radRef[0].disabled = false;
+	  document.frm1.radRef[1].disabled = false;
+	  document.frm1.radRef[2].disabled = false;
+	document.frm1.txtRowRef.disabled = false;
+	} else {
+	  document.frm1.ckbModal.disabled = true;
+	  document.frm1.radRef[0].disabled = true;
+	  document.frm1.radRef[1].disabled = true;
+	  document.frm1.radRef[2].disabled = true;
+	  document.frm1.txtRowRef.disabled = true;
+	}
+} // CheckHaplo
+
+function PostSampleData() {
+var strTxt = "CF1 13 23 14 11 11-14 12 12 11 13 13 30 16 9-10 11 11 25 16 20 29 15-15-17-18 11 11 19-23 16 15 19 16 37-37 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 13 8 12 21 21 13 12 11 14 10 11 12 12 34 15 9 16 13 25 26 19 12 11 13 12 12 9 10 12 10 11 11 30 12 13 24 13 9 11 21 15 18 14 24 18 12 15 25 12 23 18 11 14 17 9 13 12\n"+
+"CF2 13 23 14 12 11-14 12 12 11 13 13 30 16 9-10 11 11 25 16 20 29 15-15-17-18 11 11 19-23 16 15 19 16 37-37 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 13 8 12 21 21 13 12 11 14 10 11 12 12 34 16 9 16 13 25 26 19 12 10 13 12 12 9 10 12 10 11 11 30 12 13 24 13 9 10 21 15 18 14 24 18 12 15 25 12 23 18 11 14 17 9 13 12\n"+
+"CF3 13 23 14 11 11-14 12 12 11 13 13 30 16 9-10 11 11 25 16 20 29 15-15-17-18 11 11 19-23 16 15 19 16 37-37 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 13 8 12 21 21 13 12 11 14 10 11 12 12 34 15 9 16 13 25 26 19 12 11 13 12 12 9 11 12 10 11 11 30 12 13 24 13 9 10 20 15 18 14 24 18 12 15 25 12 23 18 11 14 17 9 13 12\n"+
+"CF4 13 23 14 11 11-14 12 12 11 13 13 30 16 9-10 11 11 25 16 20 29 15-15-17-18 11 11 19-23 15 15 19 16 37-38 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 13 8 12 21 21 13 12 11 14 10 11 12 12 34 15 9 16 13 25 26 19 12 11 13 12 12 9 11 12 10 11 11 30 12 13 24 13 9 10 21 15 18 14 24 17 12 15 25 12 23 18 11 14 17 9 13 12\n"+
+"CF5 13 23 14 11 11-15 12 12 11 13 13 30 16 9-10 11 11 25 16 20 29 15-15-17-18 11 11 19-23 16 15 19 16 37-37 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 12 8 12 21 21 13 12 11 14 10 11 12 12 34 15 9 16 13 24 26 19 12 11 13 12 12 9 11 12 10 11 11 30 12 13 24 13 9 10 21 15 18 15 24 17 12 15 25 12 23 18 11 14 17 9 13 12\n"+
+"CF6 13 23 14 11 11-14 12 12 11 13 13 30 17 9-10 11 11 25 16 20 29 15-15-17-18 11 11 19-23 16 14 19 16 37-37 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 13 8 12 21 21 13 12 11 14 10 11 12 12 34 15 9 16 13 25 26 19 12 11 13 12 12 9 11 12 10 11 11 30 12 13 24 13 9 10 21 15 18 14 24 17 12 15 25 12 23 18 11 14 17 9 13 12\n"+
+"CF7 13 23 14 11 11-14 12 12 11 13 13 30 17 9-10 11 11 25 16 20 29 15-15-17-18 11 11 19-23 16 15 18 16 37-37 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 13 8 12 21 21 13 12 11 14 10 11 12 12 34 15 9 16 13 25 26 19 12 11 13 12 12 9 11 12 10 11 11 30 12 13 24 13 9 10 21 15 18 15 24 17 12 15 25 12 23 18 11 14 17 9 13 12\n"+
+"CF8 13 23 14 11 11-14 12 12 11 13 13 30 16 9-10 11 11 25 16 20 29 15-15-17-18 10 11 19-23 16 15 19 16 37-37 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 13 8 12 21 21 13 12 11 14 10 11 12 11 34 15 9 16 13 25 26 19 12 11 13 12 12 9 11 12 10 11 11 30 11 13 24 13 9 10 21 15 18 14 24 17 12 15 25 12 23 18 11 14 17 9 13 12\n"+
+"CF9 13 23 14 11 11-14 12 12 11 13 13 30 16 9-10 11 11 25 16 20 29 15-15-17-18 10 11 19-23 16 15 19 16 37-37 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 13 8 12 21 21 13 12 11 14 10 11 12 12 33 15 9 16 13 25 26 19 12 11 13 12 12 9 11 12 10 11 11 30 12 13 24 13 9 10 21 15 18 14 24 17 12 15 25 12 23 18 11 14 17 9 13 12\n"+
+"CF10 13 23 14 11 11-14 12 12 11 13 13 30 16 9-10 11 11 25 16 20 29 15-15-17-18 11 11 19-21 16 15 20 16 37-37 13 13 11 9 15-16 8 10 10 8 10 10 12 23-23 16 10 12 12 13 8 12 21 21 13 12 11 14 10 11 12 12 34 15 9 16 13 25 26 19 12 11 13 12 12 9 11 12 10 11 11 30 12 13 24 13 9 10 21 15 18 14 24 17 12 15 25 12 23 18 11 14 17 9 13 12";
+  document.frm1.txt1.value = strTxt;
+} // PostSampleData
+
+ <!--  document.write("<CENTER><H2>MODIFIED Y-Utility: Y-DNA Comparison Utility, FTDNA 111 Mode BETA</H2></CENTER>"); -->
+</SCRIPT> 
+	 <FORM ID="frm1" NAME="frm1" ACTION="" METHOD="post"> <SCRIPT TYPE="text/javascript">
+    document.write("<TABLE BORDER=1>");
+    MakeChkBoxes(aryYsearchAlleles);
+    document.write("</TABLE>");
+</SCRIPT> 
+		<P> <SCRIPT TYPE="text/javascript">
+   for (i in aryYsearchAlleles) {
+//     eval("document.frm1.ckb" + aryYsearchAlleles[i].id).checked = 1;
+     document.frm1.ckbVariance[i].checked = aryVariance[i];
+  }
+//   document.frm1.ckbVariance[3].checked=0;
+//   document.frm1.ckbVariance[26].checked=0;
+//   document.frm1.ckbVariance[27].checked=0;
+//   document.frm1.ckbVariance[28].checked=0;
+//   document.frm1.ckbDYS19b.checked=0;
+//   document.frm1.ckbDYS464e.checked=0;
+//   document.frm1.ckbDYS464f.checked=0;
+//   document.frm1.ckbDYS464g.checked=0;
+//   document.frm1.ckbDYS425.checked=0;
+
+
+
+
+function ChangeTxt(idStr, valueStr) {
+  tmpstr = ""
+  for (j = 0; j<valueStr.length; j++) {
+    tmpstr += valueStr.substr(j,1) + "<BR>";
+  }
+  document.getElementById(idStr).innerHTML = tmpstr;
+} // ChangeTxt
+
+function ExecuteSetup() {
+  tmp = document.frm1.txt1.value;
+  a = tmp.split("\n");
+  for (i in a) {
+	  b = a[i].split(" ");
+    switch (b[0]) {
+      case "mkr" :
+			  // mkr num name exists enable mutRate
+			  if (b.length >= 6) {
+          ChangeTxt(b[0]+b[1],b[2]);
+          eval("document.frm1.ckbVariance[" + b[1] + "].checked = " + b[3]);
+          eval("document.frm1.ckbEnable[" + b[1] + "].checked = " + b[4]);
+          arySelected_MutRate[b[1]] = Number(b[5]);
+        } //if "mkr"
+				break;
+			case "clr" : // color
+			  // clr name value
+				eval(b[1] + " = '" + b[2] + "'" );
+			  break;
+			case "ckb" : // checkbox
+			  // ckb name value
+        eval("document.frm1." + b[1] + ".checked = " + b[2]);
+			  break;
+			case "rad" : // radio button
+			  // rad name num value
+        eval("document.frm1." + b[1] + "[" + b[2] + "].checked = " + b[3]);
+			  break;
+			case "txt" : // textbox
+			  // txt name value
+        eval("document.frm1." + b[1] + ".value = " + b[2]);
+			  break;
+			default:
+    } // switch b[0]
+  } // for
+} // ExecuteSetup
+
+
+</SCRIPT> </P> 
+		<TABLE FRAME="BORDER" BORDER="1" CELLSPACING="5" WIDTH="100%"> 
+		  <TR> 
+			 <TD VALIGN="top" WIDTH="53%"> 
+				<CENTER><B>Generate Tables</B></CENTER>
+				<INPUT TYPE="checkbox" NAME="ckbHaplo" ONCLICK="CheckFTDNA()"
+				CHECKED="CHECKED"> <B><A HREF="#YSearch">FTDNA</A></B> order haplotype
+				comparison <BR> 
+				<TABLE BORDER="0" WIDTH="100%"> 
+				  <TR> 
+					 <TD WIDTH="5%"><INPUT TYPE="text" NAME="txtRowAlleles" SIZE="4"
+						VALUE="102" STYLE="display:none;"> </TD> 
+					 <TD WIDTH="95%"><INPUT TYPE="CHECKBOX"
+						NAME="ckbFluxus">Generate <A HREF="#fluxus"><B>Fluxus</B></A> phylogenetic
+						network .ych data 
+						<TABLE BORDER="0"> 
+						  <TR> 
+							 <TD>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Weighted by
+								inverse square root mutation rates:&nbsp;
+								<INPUT TYPE="radio" NAME="radWeights" ONCLICK="Sync()">None
+								<INPUT TYPE="radio" NAME="radWeights" ONCLICK="Sync()" CHECKED="CHECKED">I.
+								McDonald, 2017 <INPUT TYPE="radio" NAME="radWeights" ONCLICK="Sync()">Heinila,
+								2012</TD> 
+						  </TR> 
+						</TABLE><INPUT TYPE="checkbox" NAME="ckbKitLink"
+						ID="KitLink"> <A HREF="#Embed"><B>Embed</B></A> a relative URL for the root
+						directory containing files named by ID: 
+						<TABLE> 
+						  <TR> 
+							 <TD> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Root
+								<INPUT TYPE="TEXT" ID="txtPathBox" SIZE="50" VALUE="../dna/pedigrees/"
+								STYLE="text-align:left" NAME="txtPath"> </TD> 
+						  </TR> 
+						  <TR> 
+							 <TD>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Extension&nbsp;<INPUT
+								TYPE="radio" NAME="radFileEx" CHECKED="CHECKED">.htm
+								<INPUT TYPE="radio" NAME="radFileEx">.html</TD> 
+						  </TR> 
+						</TABLE> </TD> 
+				  </TR> 
+				</TABLE><BR>
+				<INPUT TYPE="checkbox" NAME="ckbGenDist" CHECKED="CHECKED"
+				ONCLICK="CheckGenDist()"><B><A HREF="#GeneticDistance">Genetic
+				Distance</A></B><BR> 
+				<TABLE BORDER="0" WIDTH="100%"> 
+				  <TR> 
+					 <TD WIDTH="5%"> </TD> 
+					 <TD WIDTH="95%">
+						<INPUT TYPE="radio" NAME="radMutModel" CHECKED="CHECKED">Hybrid mutation
+						model<BR> <INPUT TYPE="radio" NAME="radMutModel">Infinite allele mutation
+						model<BR> </TD> 
+				  </TR> 
+				</TABLE><BR><INPUT TYPE="CHECKBOX" NAME="ckbTMRCA"
+				CHECKED="CHECKED" ONCLICK="SetGMRCA()"> <B><A
+				HREF="#defineTMRCA">TMRCA</A></B><BR> 
+				<TABLE BORDER="0" WIDTH="100%"> 
+				  <TR> 
+					 <TD WIDTH="5%"></TD> 
+					 <TD WIDTH="95%"> 
+						<TABLE WIDTH="100%"> 
+						  <TR> 
+							 <TD WIDTH="50%"><INPUT TYPE="checkbox" ID="ckbGMRCA"
+								CHECKED="CHECKED" ONCLICK="SetGMRCA()"> <B><A HREF="#TMRCA">Pairwise</A></B>
+								(infinite allele model)</TD> 
+						  </TR> 
+						  <TR> 
+							 <TD WIDTH="50%">Probability&nbsp;&nbsp;&nbsp;<INPUT
+								TYPE="RADIO" NAME="radProbability" CHECKED="CHECKED">5% to 95% Confidence
+								Interval<INPUT TYPE="RADIO" NAME="radProbability">Most Likely</TD> 
+						  </TR> 
+						  <TR> 
+							 <TD WIDTH="50%"><INPUT ID="ckbClade" TYPE="checkbox">
+								<A HREF="#Variance"><B>Group</B></A> (variance)</TD> 
+						  </TR> 
+						  <TR> 
+							 <TD WIDTH="50%"> Mutation Rates:&nbsp;&nbsp;&nbsp;<INPUT
+								TYPE="radio" NAME="radMutRate" ONCLICK="Sync2()">Constant:
+								<INPUT TYPE="TEXT" ID="txtMutationRate" SIZE="4"
+								STYLE="text-align:right" VALUE="0.0024">
+								<INPUT TYPE="radio" NAME="radMutRate" CHECKED="CHECKED" ONCLICK="Sync2()">I.
+								McDonald, 2017 <INPUT TYPE="radio" NAME="radMutRate" ONCLICK="Sync2()">Heinila,
+								2012</TD> 
+						  </TR> 
+						  <TR> 
+							 <TD WIDTH="50%"> Units: &nbsp;&nbsp;&nbsp;<INPUT
+								TYPE="radio" NAME="radMrcaUnits" CHECKED="CHECKED">Generations
+								<INPUT TYPE="radio" NAME="radMrcaUnits">Years &nbsp;&nbsp;&nbsp;<INPUT
+								TYPE="TEXT" ID="txtUnits" STYLE="text-align:right" SIZE="1"
+								VALUE="31">&nbsp;years/generation </TD> 
+						  </TR> 
+						</TABLE> </TD> 
+				  </TR> 
+				</TABLE> </TD> 
+			 <TD WIDTH="27%" VALIGN="top"> 
+				<CENTER><B>General Setup</B></CENTER>
+				<INPUT TYPE="checkbox" NAME="ckbLineNumbers"> Show Line Numbers<BR>
+				<INPUT TYPE="checkbox" NAME="ckbModal" ONCLICK="CheckModal()"
+				CHECKED="CHECKED"> Create modal haplotype<BR>
+				<INPUT TYPE="checkbox" NAME="ckbLegend" CHECKED="CHECKED">Show Legends<BR>
+				<INPUT TYPE="checkbox" NAME="ckbStatus" CHECKED="CHECKED">Show Status<BR>
+				<INPUT TYPE="checkbox" NAME="ckbShowToolTipNames" CHECKED="CHECKED">Show
+				ToolTip names<BR>
+				<INPUT TYPE="checkbox" NAME="ckbShowDiagonalCount" CHECKED="CHECKED">Show
+				Diagonal Count<BR> <INPUT TYPE="checkbox" NAME="ckbShowSource">Show HTML
+				Source<BR> <INPUT TYPE="checkbox" NAME="ckbShowCSV">Show Data in CSV format<BR>
+				<INPUT TYPE="checkbox" NAME="ckbShowMuRate">Show Mutation Rates<BR>
+				<INPUT TYPE="CHECKBOX" NAME="ckbDisable" ONCLICK="Disable()">Disable
+				Multivalued markers 
+				<P> <B>Highlight Reference</B><BR>
+				  <INPUT TYPE="radio" NAME="radRef" CHECKED="CHECKED">Modal Reference<BR>
+				  <INPUT TYPE="radio" NAME="radRef">Row Reference
+				  <INPUT TYPE="text" ID="txtRowRef" SIZE="2" STYLE="text-align:right"
+				  VALUE="1"><BR> <INPUT TYPE="radio" NAME="radRef">None</P> </TD> 
+			 <TD VALIGN="top" WIDTH="20%"> 
+				<CENTER><B>ID Column</B></CENTER>
+				<INPUT TYPE="radio" NAME="radIDCol">1<BR> <INPUT TYPE="radio"
+				NAME="radIDCol">2<BR> <INPUT TYPE="radio" NAME="radIDCol">3<BR>
+				<INPUT TYPE="radio" NAME="radIDCol">4<BR>
+				<INPUT TYPE="radio" NAME="radIDCol" CHECKED="CHECKED">All non-Data
+<!--    </TD><TD valign = top width=20%> -->
+				<CENTER> 
+				  <P><B>1</B><SUP>st</SUP><B> Data Column</B></P></CENTER>
+				<INPUT TYPE="radio" NAME="radDataCol">2<BR>
+				<INPUT TYPE="radio" NAME="radDataCol">3<BR>
+				<INPUT TYPE="radio" NAME="radDataCol">4<BR>
+				<INPUT TYPE="radio" NAME="radDataCol">5<BR>
+				<INPUT TYPE="radio" NAME="radDataCol" CHECKED="CHECKED">Automatic <BR><BR>
+				</TD> 
+		  </TR> 
+		</TABLE> 
+		<P>
+		  <INPUT ID="btn2" NAME="btn2" TYPE="button" ONCLICK="MakeWindowTable()"
+		  VALUE="Execute">
+		  <INPUT ID="btn0" NAME="btn0" TYPE="button"
+		  ONCLICK='document.frm1.txt1.value=""; document.frm1.txt1.rows=8; document.frm1.txt2.value=""; document.frm1.txt2.rows=1;'
+		  VALUE="Clear">
+		  <INPUT ID="btn1" NAME="btn1" TYPE="button" ONCLICK="PostSampleData()"
+		  VALUE="Example Data"> </P> 
+		<P> <A HREF="#Instructions">instructions &amp; info</A> </P> 
+		<P> Paste haplotype data here:<BR> <TEXTAREA ID="txt1" NAME="txt1" COLS="100" ROWS="12" WRAP="off">
+</TEXTAREA> </P> 
+		<P>
+<!--
+<INPUT id=btn3 name=btn3 type=button onClick=ShowCodes(document.frm1.txt1.value) value="Show Codes"><P>
+
+-->
+		  Debug box:<BR> <TEXTAREA ID="txt2" NAME="txt2" COLS="80" ROWS="1" WRAP="off"></TEXTAREA> </P> </FORM> 
+	 <P><A NAME="Instructions"></A> </P> 
+	 <P><B>What's new (Feb 01 2018)</B></P> 
+	 <UL> 
+		<LI>Implementation of Nordtvedt's variance method to compute the
+		  intralade aka coalescence age of a set of haplotypes.</LI> 
+		<LI>Added choice of Iain McDonald's mutation rates</LI> 
+		<LI>Added choice of the maximum-likelihood estimate of the TMRCA</LI> 
+		<LI>Multi-copy markers weighted to zero in FLUXUS</LI> 
+		<LI>Fixed bug sometimes affecting display of source code for Genetic
+		  Distance tables</LI> 
+	 </UL> 
+	 <P><B>What's new (Aug 06 2017)</B></P> 
+	 <UL> 
+		<LI>Allow for a link to be embedded in the Haplotype table</LI> 
+		<LI>Changed Hybrid GD calculations to match those<A
+		  HREF="https://dna-explained.com/2016/07/27/y-dna-match-changes-at-family-tree-dna-affect-genetic-distance/"
+		  TARGET="ex"> now used by FTDNA</A></LI> 
+		<LI>Adopted FTDNA's term
+		  <A
+			HREF="https://www.familytreedna.com/learn/y-dna-testing/y-str/expected-relationship-match/"
+			TARGET="ex"><I>Tightly Related</I></A> and modified genetic distance color
+		  codes to match</LI> 
+		<LI>Provide a checkbox to disable multivalued markers </LI> 
+	 </UL> 
+	 <P><B>What's Modified (Aug 25, 2015)</B><BR>This is a version of
+		<A HREF="http://www.mymcgee.com/tools/yutility111.html">McGee's Y-Utility</A>
+		modified by <A HREF="mailto:Colin.fergie@gmail.com">Colin Ferguson</A> to
+		incorporate some new features: </P> 
+	 <UL> 
+		<LI>Incorporation of Marko Heinila's 2012 mutation rates</LI> 
+		<LI>Added inverse mutation rate weighting option for constructed Fluxus
+		  ych data files</LI> 
+		<LI>TMRCA is reported as the range based on 5% and 95% cumulative
+		  probabilities</LI> 
+		<LI>Removed some features to facilitate modifications</LI> 
+		<LI>Modified instructions to match</LI> 
+	 </UL> 
+	 <P> <B>What's New (May 1, 2011):</B><BR> This version of the Y-DNA
+		Comparison Utility has several new features: </P> 
+	 <UL> 
+		<LI>111 Marker support: the new FTDNA results of 111 markers are now
+		  supported. These are supported through 102 cells, some of which have multi-copy
+		  markers </LI> 
+		<LI>Multi-copy markers are supported: multiple values in one cell,
+		  separated by a hyphen, "-", are supported. </LI> 
+		<LI>All multi-copy markers use the infinite allele method of calculating
+		  genetic distance regardless of the setup setting. All multi-copy markers use
+		  the same mutation rate within each multi-copy group </LI> 
+		<LI>All single-copy markers use either the stepwise or infinite allele
+		  method as specified in the setup </LI> 
+		<LI>A new CSV, comma separated value, output format is supported so you
+		  can paste the output of the comparison table to a .csv file for loading into a
+		  spreadsheet that can be loaded in older versions of Excel with acceptable
+		  handling of multi-copy markers. This is enabled by the new "Show Data in CSV
+		  Format" checkbox </LI> 
+	 </UL> 
+	 <P> This utility is free for your use. You are welcome to use this utility
+		and it's output as you see fit. </P> 
+	 <H2>Instructions</H2> 
+	 <UL> 
+		<LI><B>Processing large datasets</B><BR> When using Y-Utility with large
+		  datasets, you may get the following message repeatedly in Internet Explorer: 
+		  <BLOCKQUOTE><EM>A script on this page is causing Internet Explorer to
+			 run slowly. If it continues to run, your computer may become unresponsive. Do
+			 you want to abort the script? </EM></BLOCKQUOTE> If you frequently process
+		  large datasets, you may want to edit the Windows registry to increase the
+		  processing time allowed for scripts. By default Windows supports 5,000,000
+		  script instruction executions before posting the warning. If you are
+		  experienced in performing registry edits, you may be interested in the
+		  Microsoft Knowledge Base article
+		  <A
+		  HREF="https://support.microsoft.com/en-us/help/175500/error-message-a-script-on-this-page-is-causing-internet-explorer-to-ru"
+		  TARGET="ex"> How To Set Timeout Period for Script</A>. <B>This procedure is not
+		  for novices.</B> A mistake in performing registry edits can make your computer
+		  unusable. Should you decide to perform the edit, a value of 100,000,000 would
+		  give twenty times more script execution time than the default. There may be
+		  similar procedures for other browsers. 
+		  <P> </P></LI> 
+		<LI><B>Copying haplotype data</B><BR> This utility is designed for
+		  copy-and-paste input of haplotype data from web pages, especially from the new
+		  format FTDNA public project pages, or Excel tables. The haplotype data must be
+		  in the normal order provided by FTDNA. 
+		  <P> <EM><B>No non-numeric characters other than whitespace and hyphens
+			 ("-", for multi-copy markers) are allowed after the first column of allele
+			 data. </B></EM> </P> 
+		  <P> Normally generated tables of data will copy correctly, but if you
+			 are copying from a manually created table where there may be extra whitespace
+			 between allele values this utility may not parse the data correctly. You can
+			 either edit the data so that no more than one blank space exists between allele
+			 values (or three blank spaces for a missing value), or you can copy the data
+			 first to an Excel spreadsheet then copy from Excel and paste into this utility.
+			 Data copied from an Excel spreadsheet is tab-delimited, and this utility should
+			 be able to parse it without problem. </P> 
+		  <P> <A></A> </P> </LI> 
+		<LI><B>Y-DNA Allele setup, "Default" checkboxes</B><BR>These are nothing
+		  more than a display of the multi-valued markers ignored in a variance
+		  computation or fluxus diagram because they are incompatible with the
+		  assumptions there in. The one exception is DYS19 which rarely has a 19b value
+		  and can be disabled if need be. 
+		  <P><A NAME="Enabled"></A> </P></LI> 
+		<LI><B>Y-DNA Allele setup, "Enabled" checkboxes</B><BR> You can enable or
+		  disable comparison of any allele. If the "Enabled" checkbox is not checked then
+		  the data for that allele will not be used in genetic distance or MRCA
+		  calculations. 
+		  <P> </P></LI> 
+		<LI><B>ID Column</B><BR> By default all characters before the first data
+		  column for each haplotype will be used as identification info. You can select a
+		  particular column to use for identification. 
+		  <P> </P></LI> 
+		<LI><B>1<SUP>st</SUP> Data Column</B><BR> By default this utility will
+		  try to identify the first column of allele data for each haplotype. It does
+		  this by looking for the first three consecutive numeric tokens that are within
+		  the limits for the first three alleles. Normally this works without issue, but
+		  you can construct a table of data where this technique fails, in which case you
+		  can specify the starting column of the allele data. Even this may fail in some
+		  cases, in which event, you should copy the data first to an Excel spreadsheet
+		  then paste from Excel into this utility. 
+		  <P> <A NAME="YSearch"></A> </P></LI> 
+		<LI><B>FTDNA haplotype comparison</B><BR> If this table is enabled, then
+		  a listing of all the haplotype data is generated in the FTDNA order. If the
+		  modal haplotype is enabled then a modal haplotype will be determined and listed
+		  as the first row. If difference highlighting is enabled, then difference
+		  between the reference haplotype and every other haplotype for each allele will
+		  be determined. The background color will be set according to the following: 
+		  <UL> 
+			 <LI>0 : none </LI> 
+			 <LI>1 : green </LI> 
+			 <LI>2 : yellow </LI> 
+			 <LI>3+ : pink </LI> 
+		  </UL> 
+		  <P> <A NAME="fluxus"></A> </P></LI> 
+		<LI><B>Fluxus Phylogenetic Analysis Software</B> The .ych data is one of
+		  the formats supported by the Phylogenetic Network software available from
+		  <A HREF="http://www.fluxus-engineering.com/"> Fluxus Technology</A> from their
+		  <A HREF="http://www.fluxus-engineering.com/sharenet.htm">Network Software</A>
+		  page. You need to make sure that the haplotype data for all sets of results
+		  have the same number of markers. You may want to edit the ID field either in
+		  the source file or in the .ych data. The Network software supports fifteen
+		  character IDs. For duplicated haplotype data, the ID of the first set is used. 
+		  <UL> 
+			 <LI> For an example of the output, please refer to:
+				<A HREF="http://www.mymcgee.com/tools/McGeeNetwork.html" TARGET="ex">McGee
+				Network Phylogenetic Diagram</A></LI> 
+			 <LI>There is a 2MB Flash movie of the phylogenetic network creation
+				process: <A HREF="http://www.mymcgee.com/tools/McGeeNetworkMovie.htm">McGee
+				Network Creation Demonstration</A> </LI> 
+			 <LI> The .ych data is weighted by the inverse square root of the
+				mutation rate for each marker. This builds a network with preferential
+				treatment of the slower mutating markers which are more likely to characterize
+				a cluster.</LI> 
+		  </UL> </LI> 
+	 </UL> 
+	 <P> <A NAME="Embed"></A> </P> 
+	 <UL> 
+		<LI><B>Embed a relative URL for the root directory containing files named
+		  by ID:</B> 
+		  <UL> 
+			 <LI>When checked the ID is linked to an ID file containing more
+				information. When the ID Column is set to <I>All non-data</I> the link is to
+				files named as ID Column 1.</LI> 
+		  </UL></LI> 
+	 </UL> 
+	 <P> <A NAME="GeneticDistance"></A> </P> 
+	 <UL> 
+		<LI><B>Genetic Distance</B><BR> If this table is enabled then a table of
+		  genetic distances between every pair of haplotypes is created. The diagonal
+		  elements of the table indicate the number of allele data existing for that
+		  haplotype. The calculations can be of two types: 
+		  <P> </P> 
+		  <OL> 
+			 <LI><B>Hybrid Mutation Model</B><BR> The target of this model is to
+				match the method
+				<A
+				HREF="https://dna-explained.com/2016/07/27/y-dna-match-changes-at-family-tree-dna-affect-genetic-distance/"
+				TARGET="ex">used by FTDNA</A>. It uses the stepwise mutation model for all
+				alleles except markers with hyphenated values such as DYS464 and YCA. The
+				stepwise model says that each mutation is allowed to change the allele value by
+				exactly one, so a difference of two means that two mutations occurred and a
+				difference of three means that three mutations occurred. The infinite allele
+				model says that the entire difference between allele values, no matter how
+				large, is the result of one mutation. 
+				<P> Please notify <A HREF="mailto:colin.fergie@gmail.com">me</A> if
+				  you find any inconsistencies between the genetic distances calculated here and
+				  those provided by FTDNA. </P> </LI> 
+			 <LI><B>Infinite Allele Mutation Model</B><BR> The infinite allele
+				model says that the entire difference between allele values, no matter how
+				large, is the result of one mutation. 
+				<P> The close distances are highlighted for easier visualization of
+				  possible family relationships by the following: </P> 
+				<UL> 
+				  <LI>Tightly Related : green </LI> 
+				  <LI>Related: yellow</LI> 
+				  <LI>Probably Related : pink </LI> 
+				  <LI>Possibly Related : light blue </LI> 
+				</UL> </LI> 
+		  </OL> 
+		  <P><A NAME="defineTMRCA"></A></P></LI> 
+		<LI><B>TMRCA </B>- Time to the Most Recent Common Ancestor<BR>This is
+		  time from the birth of present generation to the birth of their most recent
+		  common ancestor. For example, for a man and his brother the TMRCA (pairwise)
+		  would be one generation. If they were both born about 1950 and a generation is
+		  assumed to be 31 years then the TMRCA is 31 years meaning their father was born
+		  about 1919. The TMRCA (group) between a man, his brother and first cousin would
+		  be 2 generations. In this instance the intraclad age would be 1.67 generations.
+		  If each of three men tested 111 markers it would not be unusual to find that
+		  they match 111 of 111 markers. The corresponding TMRCA (pairwise) in each case
+		  would be estimated to be between 0 and 5 generations. There would be no
+		  variance and the TMRCA (group) would be estimated as 0 generations. 
+		  <P><A NAME="TMRCA"></A></P></LI> 
+		<LI><B>TMRCA (Pairwise)</B><BR> If this table is enabled then a table of
+		  generations or years to the most recent common ancestor for every pair of
+		  haplotypes is created. The numbers listed are the 5% to 95% probability that
+		  the TMRCA is no longer than the specified number of years or generations. The
+		  algorithm taken from Bruce Walsh paper,
+		  <A HREF="http://www.genetics.org/content/158/2/897"> <EM>Estimating the Time to
+		  the Most Recent Common Ancestor for the Y chromosome or Mitochondrial DNA for a
+		  Pair of Individuals</EM></A>. There are other utilities related to MRCA
+		  calculations and can be found on the
+		  <A HREF="https://isogg.org/wiki/Y-DNA_tools">Y-DNA tools</A> page of the
+		  <A HREF="https://isogg.org/">ISOGG, International Society of Genetic
+		  Genealogy</A>, website. 
+		  <P> <A NAME="MutationRate"></A> The TMRCA calculations use the average
+			 mutation rate for all the markers in common between the pair of haplotypes
+			 being compared. There are three selections for how the mutation rate is
+			 determined. </P> 
+		  <OL> 
+			 <LI><A NAME="ConstantRates"></A> The first option for mutation rate
+				calculation uses a constant mutation rate for all markers. This constant
+				mutation rate can be changed in the box provided. The default mutation rate is
+				0.0024 mutations/allele/generation which represents the 60 total mutations
+				during 24870 total allele meioses as given in
+				<A
+				HREF="https://www.ncbi.nlm.nih.gov/pubmed/14722915?dopt=Abstract&holding=npg">
+				<EM>Y-Chromosomal Microsatellite Mutation Rates: Differences in Mutation Rate
+				Between and Within Loci</EM></A> by B.Myhre Dupuy, M.Stenerson, T.Egeland, and
+				B.Olaisen; Human Mutation 23:117-124 (2004). Note that this rate does not
+				include rates of some of the newer fast-mutating alleles that are currently
+				being used. </LI> 
+			 <LI>The second uses unpublished rates determined by Marko Heinila,
+				Helsinki University of Technology, 2012. They are briefly discussed in this
+				thread [GENEALOGY-DNA/2014-03].</LI> 
+			 <LI>The third uses unpublished rates used by Iain McDonald,
+				University of Manchester, in his spreadsheet <I>TMRCA Calculator Version 4.1
+				Build 20170321</I>. They are an ensemble average of three sets of rates:
+				Heinila (2012), Burgarella et al. (2011) and Willems et al. (2016). The
+				averaging is discussed in his file
+				<A HREF="http://www.jb.man.ac.uk/~mcdonald/genetics/u106-overview-2016.pdf"
+				TARGET="_blank">R-U106 &#150; March 2016 overview report</A></LI> 
+		  </OL> 
+		  <P>Years Per Generation - the table below was once published on the
+			 SMGF site prior to its shutdown:</P> 
+		  <BLOCKQUOTE> 
+			 <TABLE BORDER="1"> 
+				<TBODY> 
+				  <TR> 
+					 <TD>Mean generation interval:</TD> 
+					 <TD>32.6</TD> 
+				  </TR> 
+				  <TR> 
+					 <TD>Median generation interval:</TD> 
+					 <TD>31</TD> 
+				  </TR> 
+				  <TR> 
+					 <TD>Modal generation interval:</TD> 
+					 <TD>26</TD> 
+				  </TR> 
+				  <TR> 
+					 <TD>Number of father/son pairs:</TD> 
+					 <TD>92,309</TD> 
+				  </TR> 
+				</TBODY> 
+			 </TABLE></BLOCKQUOTE> 
+		  <P> The close distances are highlighted for easier visualization of
+			 possible family relationships by the following: </P> 
+		  <UL> 
+			 <LI>Cumulative TMRCA at 95% 
+				<UL> 
+				  <LI>0-24 Generations: green [related]</LI> 
+				  <LI>25-34 Generations: yellow [probably related]</LI> 
+				  <LI>35-44 Generations: pink [possibly related]</LI> 
+				</UL></LI> 
+		  </UL>Note that if units of years are chosen, the number of generations
+		  are multiplied by the specified rate of years per generation. 
+		  <P> <A NAME="Variance"></A> </P></LI> 
+		<LI><B>Intra Clade Age (Group)</B><BR>This is the method of
+		  <A
+		  HREF="https://www.familytreedna.com/learn/news/ken-nordtvedt-genetic-genealogy-interview/">Nordtvedt</A>.
+		  The math is from a spreadsheet called Generations111T.xlsx that was on a
+		  website at knordtvedt.home.bresnan.net/, accessed 2 Mar 2014 (Note: that
+		  spreadsheet is no longer online, but as of 28 Jan 2018, it can be found in the
+		  Internet Archive:
+		  <A
+		  HREF="https://web.archive.org/web/20120616154221/http://knordtvedt.home.bresnan.net/">https://web.archive.org/web/20120616154221/http://knordtvedt.home.bresnan.net/</A>).
+		  
+		  <UL> 
+			 <LI>Output Variables 
+				<UL> 
+				  <LI>Sum of Mutation Rates &plusmn; assumed uncertainty</LI> 
+				  <LI>Intraclade Age - this is the average TMRCA of the
+					 corresponding set of pairwise TMRCA. </LI> 
+				  <LI>Confidence Interval - the 5% to 95% confidence level of the
+					 Intraclade Age [see <A HREF="Age-Uncertainty.pdf" TARGET="_blank">error
+					 analysis</A>]</LI> 
+				</UL></LI> 
+			 <LI>Marker Choices 
+				<UL> 
+				  <LI>Those excluded by default</LI> 
+				  <LI>Plus any other you disable</LI> 
+				  <LI>Note: you cannot enable any of the default exclusions</LI> 
+				</UL></LI> 
+			 <LI>Special Handling - Blank and null values must be eliminated
+				either by disabling the affected markers or deleting the affected haplotypes. 
+				<UL> 
+				  <LI>Blank Values - all haplotypes must have the same set of
+					 markers</LI> 
+				  <LI>Null Values - some markers have null values, e.g.
+					 DYS425.</LI> 
+				</UL></LI> 
+		  </UL> 
+		  <P> </P></LI> 
+	 </UL> 
+	 <UL> 
+		<LI><B>Modal Haplotype</B><BR> If this item is enabled then a modal
+		  haplotype will be created that is the haplotype consisting of the allele values
+		  with the largest number of occurrences in the haplotypes provided. In the event
+		  of a tie, the larger allele value is used. 
+		  <P> </P></LI> 
+		<LI><B>Show Legends</B><BR> This item causes a color legend to be
+		  associated with each chart for haplotype, genetic distance or generations to
+		  most recent common ancestor 
+		  <P> </P></LI> 
+		<LI><B>Show status</B><BR> This item causes a status box to be displayed
+		  at the top of the output window. Large numbers of haplotypes may take some time
+		  to process and this status box gives an indication of what items this utility
+		  is currently processing. 
+		  <P> </P></LI> 
+		<LI><B>Show ToolTip names</B><BR> This item enables the marker name to be
+		  displayed by hovering the mouse over the value in a results table. 
+		  <P> </P></LI> 
+		<LI><B>Show HTML Source</B><BR> This item causes the HTML source code for
+		  each table to be output to a text box for ease of cut-and-paste to project web
+		  pages. 
+		  <P> </P></LI> 
+		<LI><B>Highlight Reference</B><BR> If this item is enabled then the
+		  specified haplotype will be used as a reference for the haplotype comparison
+		  table and will appear with white background and blue fontcolor in all the
+		  tables. 
+		  <P> </P></LI> 
+		<LI><B>Disable Multivalued markers </B><BR> If this item is enabled then
+		  multi-valued markers are no longer used in the GD and pairwise TMRCA
+		  computations and appear greyed out in the haplotable. 
+		  <P> </P></LI> 
+		<LI><B>Clear Button</B><BR> Pressing this button will clear the input
+		  data textboxes but retain all other configuration information. 
+		  <P> </P></LI> 
+		<LI><B>Execute Button</B><BR> Pressing this button will cause a new
+		  browser window to open containing the specified tables of data. 
+		  <P> </P></LI> 
+		<LI><B>Example Button</B><BR> Pressing this button will initialize the
+		  haplotype box with 111 marker example haplotype data. This may be useful in
+		  understanding how the data should be formatted in the event that you have
+		  difficulty in using this utility. 
+		  <P> </P></LI> 
+		<LI><B>Debug box</B><BR> This textbox contains the processed data and
+		  includes line numbers. It may be useful to use this to identify where the input
+		  data is incompatible with the parsing algorithm used by this utility or to
+		  identify the row number of the desired haplotype for Highlight Reference
+		  selection. </LI> 
+	 </UL> 
+	 <CENTER> 
+		<P>Many thanks to Dean McGee for developing his Y-Utility and putting it
+		  the public domain. <BR>As this is a modified version please do not bother him
+		  if something is not working correctly<BR>instead contact
+		  <A HREF="mailto:colin.fergie@gmail.com">Colin Ferguson</A>. </P> 
+		<P> <A HREF="http://www.mymcgee.com/tools/yutility111.html">McGee's
+		  Y-Utility: Y-DNA Comparison Utility, FTDNA 111</A><BR> </P></CENTER> </BODY>
+</HTML>
